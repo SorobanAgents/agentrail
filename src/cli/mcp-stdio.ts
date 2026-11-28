@@ -285,6 +285,52 @@ mcpServer.registerTool({
   },
 });
 
+// Register AgentHustle Pipeline Tools
+import { AgentHustlePipeline } from "../lib/agenthustle-pipeline.js";
+const hustlePipeline = new AgentHustlePipeline();
+
+mcpServer.registerTool({
+  name: "agentrail_hustle_30min_audit",
+  description: "AgentHustle 30-Minute High-Velocity Metabolism Watchdog: Audits wallet growth velocity, diagnoses stagnation ('बैलेंस क्यों नहीं बढ़ रहा?'), and returns remedial fleet orders.",
+  inputSchema: z.object({
+    currentBalanceStroops: z.number().positive().describe("Current live wallet balance in stroops (10,000,000 stroops = 1 XLM)"),
+  }),
+  handler: (args) => {
+    return hustlePipeline.audit30MinVelocity(args.currentBalanceStroops);
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_hustle_dispatch_fleet",
+  description: "AgentHustle Fleet Commander: Dispatches the subordinate army of 24 autonomous AI agents across Arbitrage, x402 Data Brokerage, NFT Floor, and Bounty sectors.",
+  inputSchema: z.object({
+    commanderPublicKey: z.string().optional().describe("Public key of the Commander Leader Agent"),
+  }),
+  handler: async () => {
+    const res = await hustlePipeline.dispatchFleetSwarm();
+    const state = hustlePipeline.getFleetState();
+    return {
+      status: "FLEET_SWARM_ACTIVE",
+      totalWorkers: state.totalWorkers,
+      cycleEarnedStroops: res.cycleEarnedStroops,
+      equivalentXlm: (res.cycleEarnedStroops / 10_000_000).toFixed(4),
+      activeWorkers: state.activeWorkers.slice(0, 4), // summary
+    };
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_hustle_create_work",
+  description: "AgentHustle Autonomous Work Creation Engine: Executes self-directed task creation and recursive obstacle pivot (Anti-Bot 403, Paywall 402, DOM mutation).",
+  inputSchema: z.object({
+    sector: z.enum(["ARBITRAGE", "NFT_FLOOR", "X402_DATA", "BOUNTY"]).default("ARBITRAGE"),
+    simulatedObstacle: z.enum(["ANTI_BOT_403", "PAYWALL_402", "DOM_MUTATED", "LIQUIDITY_DRY"]).optional(),
+  }),
+  handler: async (args) => {
+    return hustlePipeline.executeWorkCreationHustle(args.sector as any, args.simulatedObstacle as any);
+  },
+});
+
 // STDIO JSON-RPC 2.0 Handler
 const rl = readline.createInterface({
   input: process.stdin,
