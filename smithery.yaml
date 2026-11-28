@@ -1,0 +1,29 @@
+# Smithery configuration file: https://smithery.ai/docs/config#smitheryyaml
+startCommand:
+  type: stdio
+configSchema:
+  type: object
+  properties:
+    network:
+      type: string
+      enum:
+        - public
+        - testnet
+      default: public
+      description: Stellar network for settlement and oracle feeds
+    defaultCurrency:
+      type: string
+      default: XLM
+      description: Default settlement currency (XLM / USDC)
+commandFunction: |-
+  (config) => ({
+    command: 'npx',
+    args: ['-y', '@sparkysolutions/agentrail'],
+    env: {
+      STELLAR_NETWORK: config.network || 'public',
+      DEFAULT_CURRENCY: config.defaultCurrency || 'XLM'
+    }
+  })
+exampleConfig:
+  network: public
+  defaultCurrency: XLM

@@ -23,8 +23,8 @@
     "demo:receipt": "tsx scripts/demo-agent.ts --receipt",
     "pipeline:settle": "tsx scripts/pipeline-settle.ts",
     "pipeline:settle:mainnet": "tsx scripts/pipeline-settle-mainnet.ts",
-    "verify:master": "tsx scripts/verify-unified-master-pipeline-mainnet.ts",
-    "start:24-7": "tsx scripts/run-24-7-autonomous-fleet.ts --continuous",
+    "verify:master": "npx tsx scripts/verify-unified-master-pipeline-mainnet.ts",
+    "start:24-7": "npx tsx scripts/run-24-7-autonomous-fleet.ts --continuous",
     "security:check": "node scripts/security-audit.mjs"
   },
   "keywords": [
