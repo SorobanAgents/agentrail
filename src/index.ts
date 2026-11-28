@@ -17,5 +17,7 @@ export * from "./lib/conditional-escrow.js";
 export * from "./lib/reflector-oracle-adapter.js";
 export * from "./lib/agent-badge-issuer.js";
 export * from "./lib/universal-adapters.js";
+export * from "./lib/agentpass-pipeline.js";
+export * from "./lib/x402-pipeline.js";
 export * from "./sdk/agent-client.js";
 export * from "./cli/sandbox.js";
