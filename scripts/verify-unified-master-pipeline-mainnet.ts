@@ -1,14 +1,17 @@
 /**
  * AgentRail - Live Unified Master Pipeline Live Stellar Mainnet Verification (Protocol 30)
  * 
- * Verifies all 6 core pillars unified inside AgentRail:
+ * Verifies all 9 core pillars unified inside AgentRail:
  * 1. AgentPassPipeline: SEP-50 Sovereign Identity & Anti-Bot Handshake
  * 2. AgentRail x402: RFC 9110 Sub-Cent Micro-Streaming Gateway (0.10 XLM)
  * 3. AgentHustlePipeline: 30-Min High-Velocity Metabolism & 24-Agent Swarm Army
  * 4. AgentBeaconPipeline: Autonomous Frequency Beacon (528 Hz) & Genesis Pheromone Attractor
  * 5. AgentSubPipeline: Web3 Recurring Subscriptions & Auto-Debit Engine
  * 6. AgentSurferPipeline: Zero-API Autonomous Web Perception & Extraction
- * 7. 100% REAL Stellar Public Mainnet Protocol 30 Transaction Broadcast
+ * 7. AgentCreditPipeline: Reputation-Based Working Capital & Uncollateralized Micro-Lending
+ * 8. AgentDePinPipeline: Plug-and-Play IoT Hardware Micro-Streaming & Sensor Attestation
+ * 9. AgentCloakPipeline: Privacy-Preserving B2B Corporate Payroll & Confidential Settlement
+ * 10. 100% REAL Stellar Public Mainnet Protocol 30 Transaction Broadcast
  */
 
 import {
@@ -30,6 +33,7 @@ import { AgentSubPipeline } from "../src/lib/agentsub-pipeline.js";
 import { AgentSurferPipeline } from "../src/lib/agentsurfer-pipeline.js";
 import { AgentCreditPipeline } from "../src/lib/agentcredit-pipeline.js";
 import { AgentDePinPipeline } from "../src/lib/agentdepin-pipeline.js";
+import { AgentCloakPipeline, ViewingKeyManager } from "../src/lib/agentcloak-pipeline.js";
 
 const ENV_PATH = path.join("d:", "PersonalAI", "agentrail", ".env.agent");
 const HORIZON_URL = "https://horizon.stellar.org";
@@ -37,7 +41,7 @@ const server = new Horizon.Server(HORIZON_URL);
 
 async function main() {
   console.log("================================================================================");
-  console.log("🚀 AGENTRAIL: UNIFIED 8-PILLAR MASTER PIPELINE LIVE STELLAR MAINNET VERIFICATION");
+  console.log("🚀 AGENTRAIL: UNIFIED 9-PILLAR MASTER PIPELINE LIVE STELLAR MAINNET VERIFICATION");
   console.log("   Pillar 1: AgentPass (Anti-Bot & Identity)");
   console.log("   Pillar 2: x402 Micro-Streaming (0.10 XLM / Sub-Cent)");
   console.log("   Pillar 3: AgentHustle (24-Agent Swarm Army & Metabolism)");
@@ -46,6 +50,7 @@ async function main() {
   console.log("   Pillar 6: AgentSurfer (Zero-API Autonomous Web Perception)");
   console.log("   Pillar 7: AgentCredit (Uncollateralized Working Capital & Micro-Lending)");
   console.log("   Pillar 8: AgentDePIN (IoT Hardware Micro-Streaming & Sensor Attestation)");
+  console.log("   Pillar 9: AgentCloak (Privacy-Preserving Corporate Payroll & Confidential Settlement)");
   console.log("   Network:  Stellar Soroban Protocol 30 Mainnet");
   console.log("================================================================================\n");
 
@@ -64,7 +69,7 @@ async function main() {
   console.log(`• Horizon Server:         ${HORIZON_URL}\n`);
 
   // 1. Verify AgentPass Identity
-  console.log("▶️  [STEP 1/8] AgentPass Sovereign Identity & Anti-Bot Handshake...");
+  console.log("▶️  [STEP 1/11] AgentPass Sovereign Identity & Anti-Bot Handshake...");
   const agentPass = new AgentPassPipeline();
   const token = agentPass.generateHandshakeToken(agentAddress);
   const passport = agentPass.verifyPassport(agentAddress);
@@ -72,7 +77,7 @@ async function main() {
   console.log(`   ✅ WAF Clearance: Passed (Reputation Score: ${passport.reputationScore}/1000)\n`);
 
   // 2. Verify x402 Micro-Streaming Gateway (0.10 XLM production standard)
-  console.log("▶️  [STEP 2/8] AgentRail x402 Micro-Streaming Challenge (Production Standard)...");
+  console.log("▶️  [STEP 2/11] AgentRail x402 Micro-Streaming Challenge (Production Standard)...");
   const mockReq = { headers: {}, url: "/api/v1/oracle/stellar-depth", method: "GET" } as any;
   const mockHeaders: Record<string, string> = {};
   const mockRes = {
@@ -88,7 +93,7 @@ async function main() {
   console.log(`   ✅ Sub-Cent Settlement Envelope Ready for Instant Machine Stream\n`);
 
   // 3. Verify AgentHustle Autonomous Work Creation & 24-Agent Swarm Army
-  console.log("▶️  [STEP 3/8] AgentHustle Swarm Army Dispatch (1 Commander + 24 Workers)...");
+  console.log("▶️  [STEP 3/11] AgentHustle Swarm Army Dispatch (1 Commander + 24 Workers)...");
   const hustle = new AgentHustlePipeline(agentAddress);
   const fleetDispatch = await hustle.dispatchFleetSwarm();
   const fleetState = hustle.getFleetState();
@@ -96,7 +101,7 @@ async function main() {
   console.log(`   ✅ Collective Multi-Sector Yield: ${(fleetDispatch.cycleEarnedStroops / 10000000).toFixed(4)} XLM\n`);
 
   // 4. Verify 30-Minute High-Velocity Metabolism Watchdog Audit
-  console.log("▶️  [STEP 4/8] 30-Minute High-Velocity Metabolism Watchdog Audit...");
+  console.log("▶️  [STEP 4/11] 30-Minute High-Velocity Metabolism Watchdog Audit...");
   const account = await server.loadAccount(agentAddress);
   const currentBalance = account.balances.find((b) => b.asset_type === "native")?.balance || "0";
   const liveStroops = Math.floor(parseFloat(currentBalance) * 10000000);
@@ -109,7 +114,7 @@ async function main() {
   console.log(`   • Remedial Fleet Order:  ${velocityAudit.remedialFleetOrder}\n`);
 
   // 5. Verify AgentBeacon Frequency Harmonics & Genesis Pheromones Attractor
-  console.log("▶️  [STEP 5/8] AgentBeacon Harmonic Attractor (528 Hz) & Genesis Pheromones Bridge...");
+  console.log("▶️  [STEP 5/11] AgentBeacon Harmonic Attractor (528 Hz) & Genesis Pheromones Bridge...");
   const beacon = new AgentBeaconPipeline(agentAddress, 528);
   const beaconState = beacon.getBeaconState();
   const attraction = beacon.evaluateAttraction("elizaos");
@@ -120,7 +125,7 @@ async function main() {
   console.log(`   ✅ 1-Line Genesis Hook: Ephemeral Wallet ${genesisHook.ephemeralAddress.substring(0, 12)}... (0.05 XLM Allowance Granted)\n`);
 
   // 6. Verify AgentSub Web3 Recurring Auto-Debit Subscriptions
-  console.log("▶️  [STEP 6/8] AgentSub Web3 Auto-Debit Recurring Subscriptions...");
+  console.log("▶️  [STEP 6/11] AgentSub Web3 Auto-Debit Recurring Subscriptions...");
   const subEngine = new AgentSubPipeline(beneficiary);
   const subAgreement = subEngine.subscribe(agentAddress, "sub-fleet-pro-daily", "2.50");
   const sweep = subEngine.sweepDueSubscriptions();
@@ -129,7 +134,7 @@ async function main() {
   console.log(`   ✅ Autonomous Sweep Status: Ready (${sweep.totalSweptXlm} XLM swept, Keeper Tip: ${sweep.keeperBountyXlm} XLM)\n`);
 
   // 7. Verify AgentSurfer Zero-API Autonomous Web Perception
-  console.log("▶️  [STEP 7/9] AgentSurfer Zero-API Web Perception & Extraction...");
+  console.log("▶️  [STEP 7/11] AgentSurfer Zero-API Web Perception & Extraction...");
   const surferEngine = new AgentSurferPipeline(agentAddress);
   const surfResult = surferEngine.surfWebUrl("https://stellar.expert/explorer/public/pools");
   console.log(`   ✅ Target URL Surfed:    ${surfResult.url}`);
@@ -137,7 +142,7 @@ async function main() {
   console.log(`   ✅ Zero-API Savings:     Saved $${surfResult.savingsVsWeb2ApiUsd} (${surfResult.savingsPct})\n`);
 
   // 8. Verify AgentCredit Uncollateralized Reputation-Based Working Capital
-  console.log("▶️  [STEP 8/10] AgentCredit Reputation Underwriting & Working Capital Drawdown...");
+  console.log("▶️  [STEP 8/11] AgentCredit Reputation Underwriting & Working Capital Drawdown...");
   const creditEngine = new AgentCreditPipeline(5000);
   const creditLine = creditEngine.underwrite(agentAddress, {
     completedTasks: 45,
@@ -157,7 +162,7 @@ async function main() {
   console.log(`   ✅ Pool Health:          Total Repaid: ${poolStats.totalRepaidXlm} XLM | Default Rate: ${poolStats.defaultRatePct}%\n`);
 
   // 9. Verify AgentDePIN Plug-and-Play IoT Hardware Micro-Streaming
-  console.log("▶️  [STEP 9/10] AgentDePIN IoT Hardware Telemetry & Micro-Streaming Channel...");
+  console.log("▶️  [STEP 9/11] AgentDePIN IoT Hardware Telemetry & Micro-Streaming Channel...");
   const depinEngine = new AgentDePinPipeline(agentAddress);
   const evDevice = depinEngine.registerDevice("ev_charger", beneficiary, 500, "watt_hour");
   const tickResult = depinEngine.recordTick(evDevice.deviceId, 40, { voltage: 240, amperes: 32 });
@@ -167,10 +172,34 @@ async function main() {
   const depinSettle = depinEngine.settleStream(evDevice.deviceId);
   console.log(`   ✅ Channel Settlement:   ${depinSettle.settledXlm} XLM to ${depinSettle.recipient.slice(0, 12)}... (Fee: 0.00001 XLM)\n`);
 
-  // 10. Broadcast 100% Real Stellar Mainnet Settlement Transaction
-  console.log("▶️  [STEP 10/10] Broadcasting Real Protocol 30 Mainnet Master Settlement Transaction...");
+  // 10. Verify AgentCloak Confidential B2B Corporate Payroll & Viewing Key Decryption
+  console.log("▶️  [STEP 10/11] AgentCloak ZK Payroll Shielding & Regulatory Audit Attestation...");
+  const cloakEngine = new AgentCloakPipeline(agentAddress);
+  const shieldedBatch = cloakEngine.shieldPayroll([
+    {
+      employeePublicKey: beneficiary,
+      designation: "Lead Soroban Protocol Architect",
+      grossSalaryUsdc: 7500,
+      taxDeductionUsdc: 1500,
+    },
+  ]);
+  const employeeKey = ViewingKeyManager.generateKey("EMPLOYEE", beneficiary, beneficiary);
+  const decryptedSlip = cloakEngine.decryptSalarySlip(shieldedBatch.entries[0].encryptedSalarySlip, employeeKey);
+  const auditVerification = cloakEngine.verifyAuditAttestation(
+    shieldedBatch.batchId,
+    beneficiary,
+    7500,
+    1500,
+    6000
+  );
+  console.log(`   ✅ Shielded Batch #${shieldedBatch.batchId}: ${shieldedBatch.totalEmployees} Employee(s) | Merkle Root: ${shieldedBatch.merkleRootCommitment.slice(0, 16)}...`);
+  console.log(`   ✅ Viewing Key Decryption:  ${decryptedSlip.designation} (Net Payout: $${decryptedSlip.netPayoutUsdc} USDC)`);
+  console.log(`   ✅ Regulatory Audit Proof:  Valid=${auditVerification.valid} (Verified Tax: $${auditVerification.verifiedTaxWithholdingUsdc} USDC)\n`);
+
+  // 11. Broadcast 100% Real Stellar Mainnet Settlement Transaction
+  console.log("▶️  [STEP 11/11] Broadcasting Real Protocol 30 Mainnet Master Settlement Transaction...");
   const fee = await server.fetchBaseFee();
-  const memoText = `rail-dep-${Date.now().toString(36)}`;
+  const memoText = `rail-clk-${Date.now().toString(36)}`;
   const transferAmount = "0.01"; // 100,000 stroops real test settlement
 
   const tx = new TransactionBuilder(account, {
@@ -193,8 +222,10 @@ async function main() {
   console.log(`   • Submitting master pipeline tx to Stellar Mainnet (Memo: ${memoText})...`);
   const response = await server.submitTransaction(tx);
 
+  cloakEngine.settleBatch(shieldedBatch.batchId, response.hash, response.ledger);
+
   console.log("\n================================================================================");
-  console.log("🎉 UNIFIED AGENTRAIL 8-PILLAR MASTER PIPELINE CONFIRMED ON STELLAR MAINNET!");
+  console.log("🎉 UNIFIED AGENTRAIL 9-PILLAR MASTER PIPELINE CONFIRMED ON STELLAR MAINNET!");
   console.log("================================================================================");
   console.log(`• Transaction Hash:     ${response.hash}`);
   console.log(`• Ledger Sequence:      #${response.ledger}`);

@@ -400,6 +400,68 @@ mcpServer.registerTool({
 import { AgentDePinPipeline } from "../lib/agentdepin-pipeline.js";
 const depinPipeline = new AgentDePinPipeline();
 
+import { AgentCloakPipeline, ViewingKeyManager } from "../lib/agentcloak-pipeline.js";
+const cloakPipeline = new AgentCloakPipeline();
+
+mcpServer.registerTool({
+  name: "agentrail_cloak_shield_payroll",
+  description: "AgentCloak: Shields corporate B2B payroll batches into on-chain ZK commitments and encrypts slips with viewing keys on Stellar Protocol 30.",
+  inputSchema: z.object({
+    employees: z.array(z.object({
+      employeePublicKey: z.string().regex(/^G[A-Z2-7]{55}$/).describe("Public key of the employee or contractor"),
+      designation: z.string().describe("Job title or contractor role"),
+      grossSalaryUsdc: z.number().positive().describe("Gross salary in USDC"),
+      taxDeductionUsdc: z.number().nonnegative().describe("Tax deduction in USDC"),
+    })).describe("List of employee compensation records to shield"),
+  }),
+  handler: (args) => {
+    return cloakPipeline.shieldPayroll(args.employees);
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_cloak_decrypt_slip",
+  description: "AgentCloak: Decrypts confidential salary slip using the authorized employee viewing key.",
+  inputSchema: z.object({
+    encryptedSalarySlip: z.string().describe("AES-256-GCM encrypted salary slip string"),
+    employeePublicKey: z.string().regex(/^G[A-Z2-7]{55}$/).describe("Public key of the employee"),
+  }),
+  handler: (args) => {
+    const key = ViewingKeyManager.generateKey("EMPLOYEE", args.employeePublicKey, args.employeePublicKey);
+    return cloakPipeline.decryptSalarySlip(args.encryptedSalarySlip, key);
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_cloak_verify_audit",
+  description: "AgentCloak: Verifies regulatory tax withholding and payout compliance attestation without revealing employee salary on-chain.",
+  inputSchema: z.object({
+    batchId: z.number().int().positive().describe("ID of the shielded payroll batch"),
+    employeePublicKey: z.string().regex(/^G[A-Z2-7]{55}$/).describe("Public key of the employee"),
+    grossSalaryUsdc: z.number().positive().describe("Gross salary to verify"),
+    taxDeductionUsdc: z.number().nonnegative().describe("Tax deduction to verify"),
+    netPayoutUsdc: z.number().positive().describe("Net payout to verify"),
+  }),
+  handler: (args) => {
+    return cloakPipeline.verifyAuditAttestation(
+      args.batchId,
+      args.employeePublicKey,
+      args.grossSalaryUsdc,
+      args.taxDeductionUsdc,
+      args.netPayoutUsdc
+    );
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_cloak_stats",
+  description: "AgentCloak: Returns enterprise confidential payroll shielding volume, employee count, and settlement statistics.",
+  inputSchema: z.object({}),
+  handler: () => {
+    return cloakPipeline.getStats();
+  },
+});
+
 mcpServer.registerTool({
   name: "agentrail_depin_register_device",
   description: "AgentDePIN: Registers a physical IoT hardware device (EV charger, solar inverter, weather station, smart meter) on Stellar Protocol 30.",
