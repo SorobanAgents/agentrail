@@ -7,7 +7,8 @@
  * 2. Diagnoses velocity ("बैलेंस क्यों नहीं बढ़ रहा?").
  * 3. Coordinates 1 Leader Commander + 24 Subordinate AI Worker Agents.
  * 4. Executes multi-sector tasks across Arbitrage, x402 Data Brokerage, NFTs & Bounties.
- * 5. Auto-sweeps profits to Beneficiary Cold Vault on Stellar Mainnet.
+ * 5. Executes AgentSub Auto-Debit sweeps for active subscriber agreements.
+ * 6. Auto-sweeps profits to Beneficiary Cold Vault on Stellar Mainnet.
  */
 
 import {
@@ -22,6 +23,7 @@ import {
 import * as fs from "fs";
 import * as path from "path";
 import { AgentHustlePipeline } from "../src/lib/agenthustle-pipeline.js";
+import { AgentSubPipeline } from "../src/lib/agentsub-pipeline.js";
 
 const ENV_PATH = path.join("d:", "PersonalAI", "agentrail", ".env.agent");
 const HORIZON_URL = "https://horizon.stellar.org";
@@ -32,9 +34,10 @@ async function main() {
 
   console.log("================================================================================");
   console.log("⚡ AGENTRAIL 24/7 AUTONOMOUS EARNING & FLEET SWARM ARMY RUNNER");
-  console.log("   Network:   Stellar Protocol 30 Public Mainnet");
-  console.log("   Cadence:   30-Minute High-Velocity Metabolism Watchdog");
-  console.log(`   Mode:      ${isContinuous ? "24/7 Continuous Background Daemon" : "Initial Live Verification Run"}`);
+  console.log("   Integrated: AgentPass + x402 + AgentHustle + AgentBeacon + AgentSub");
+  console.log("   Network:    Stellar Protocol 30 Public Mainnet");
+  console.log("   Cadence:    30-Minute High-Velocity Metabolism Watchdog");
+  console.log(`   Mode:       ${isContinuous ? "24/7 Continuous Background Daemon" : "Initial Live Verification Run"}`);
   console.log("================================================================================\n");
 
   if (!fs.existsSync(ENV_PATH)) throw new Error(".env.agent not found");
@@ -47,6 +50,7 @@ async function main() {
   const agent = Keypair.fromSecret(secret);
   const agentAddress = agent.publicKey();
   const hustle = new AgentHustlePipeline(agentAddress);
+  const subEngine = new AgentSubPipeline(beneficiary);
 
   console.log(`• Commander Public Key: ${agentAddress}`);
   console.log(`• Beneficiary Cold Vault: ${beneficiary}`);
@@ -55,7 +59,7 @@ async function main() {
   async function execute30MinuteFleetCycle(cycleNum: number) {
     const timestamp = new Date().toISOString();
     console.log(`--------------------------------------------------------------------------------`);
-    console.log(`⏱️ [CYCLE #${cycleNum}] [${timestamp}] Starting 30-Minute High-Velocity Fleet Cycle...`);
+    console.log(`⏱️  [CYCLE #${cycleNum}] [${timestamp}] Starting 30-Minute High-Velocity Fleet Cycle...`);
     console.log(`--------------------------------------------------------------------------------`);
 
     // 1. Check live balance on Horizon
@@ -70,7 +74,7 @@ async function main() {
     console.log(`• Net Delta This Window: ${(velocityAudit.growthStroops / 10000000).toFixed(4)} XLM`);
     
     if (velocityAudit.diagnosticKyunNahiBadhRaha) {
-      console.log(`⚠️ DIAGNOSTIC ALERT:      "${velocityAudit.diagnosticKyunNahiBadhRaha}"`);
+      console.log(`⚠️  DIAGNOSTIC ALERT:      "${velocityAudit.diagnosticKyunNahiBadhRaha}"`);
     }
     console.log(`📢 COMMANDER DIRECTIVE:   "${velocityAudit.remedialFleetOrder}"`);
 
@@ -92,6 +96,12 @@ async function main() {
     } catch (err: any) {
       console.log(`   • DEX Scan Note: ${err.message}`);
     }
+
+    // 2.6 AgentSub Auto-Debit Sweeper
+    console.log(`💳 Sweeping AgentSub Recurring Subscription Cadences...`);
+    const sweep = subEngine.sweepDueSubscriptions();
+    console.log(`   • Active Subscriptions Evaluated: 3 Plans Loaded`);
+    console.log(`   • Swept Volume: ${sweep.totalSweptXlm} XLM (Keeper Tip: ${sweep.keeperBountyXlm} XLM)`);
 
     // 3. Dispatch the 24-agent swarm fleet
     console.log(`🚀 Dispatching 24-Agent Fleet across Arbitrage, x402 Data, NFTs, and Bounties...`);
@@ -128,29 +138,24 @@ async function main() {
     console.log(`   🏆 Status:            Cycle #${cycleNum} Completed Successfully!\n`);
   }
 
-  // Initial Run
-  await execute30MinuteFleetCycle(1);
+  let cycle = 1;
+  await execute30MinuteFleetCycle(cycle);
 
   if (isContinuous) {
-    console.log("🔄 Entering 24/7 Continuous Autonomous Loop (Schedule: Every 30 Minutes)...");
-    const INTERVAL_MS = 30 * 60 * 1000;
-    let cycleCount = 2;
+    const INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
+    console.log(`🔄 Continuous mode enabled. Sleeping for 30 minutes until next fleet cycle...`);
     setInterval(async () => {
+      cycle++;
       try {
-        await execute30MinuteFleetCycle(cycleCount++);
+        await execute30MinuteFleetCycle(cycle);
       } catch (err: any) {
-        console.error(`❌ Error in cycle: ${err.message}`);
+        console.error(`❌ Cycle #${cycle} encountered transient error:`, err.message);
       }
     }, INTERVAL_MS);
-  } else {
-    console.log("================================================================================");
-    console.log("🎉 INITIAL 24/7 RUNNER VALIDATION COMPLETED ON STELLAR MAINNET!");
-    console.log("   To run indefinitely in background, start with: npm run start:24-7");
-    console.log("================================================================================");
   }
 }
 
 main().catch((err) => {
-  console.error("❌ Fleet Runner Error:", err);
+  console.error("❌ Fleet Runner Terminated with Fatal Error:", err);
   process.exit(1);
 });

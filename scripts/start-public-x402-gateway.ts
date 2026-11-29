@@ -2,19 +2,31 @@
  * AgentRail - Live Public x402 Gateway & Webhook Server with Tunnel
  * 
  * Exposes a public HTTPS endpoint to the global internet so external AI agents,
- * traders, and callers can connect, receive HTTP 402 challenges, and pay sub-cent XLM.
+ * traders, and callers can connect, receive HTTP 402 challenges, pay sub-cent XLM,
+ * and authorize recurring AgentSub subscriptions on Stellar Protocol 30.
  */
 
 import * as http from "http";
 import { agentrailX402 } from "../src/lib/x402-pipeline.js";
+import { AgentSubPipeline } from "../src/lib/agentsub-pipeline.js";
+import { AgentBeaconPipeline } from "../src/lib/agentbeacon-pipeline.js";
 
 const PORT = 3402;
 const RECIPIENT = "GBHRSZLBJNR32ERCZT6PE3HJVVQGXT5KWQXGL5SVEPJXUQUDXSDBCWVE";
 
+const subEngine = new AgentSubPipeline(RECIPIENT);
+const beaconEngine = new AgentBeaconPipeline(RECIPIENT, 528);
+
 const middleware = agentrailX402({
   priceStroops: 1000000, // 0.10 XLM (Real standard API micro-fee)
   recipient: RECIPIENT,
-  allowFreePaths: ["/health", "/", "/.well-known/agent.json"]
+  allowFreePaths: [
+    "/health",
+    "/",
+    "/.well-known/agent.json",
+    "/api/v1/sub/plans",
+    "/api/v1/beacon/info"
+  ]
 });
 
 const server = http.createServer((req, res) => {
@@ -46,16 +58,39 @@ const server = http.createServer((req, res) => {
   if (parsedUrl.pathname === "/health" || parsedUrl.pathname === "/") {
     (res as any).status(200).json({
       status: "ONLINE",
-      service: "AgentRail Public x402 Gateway & Webhook",
+      service: "AgentRail Public x402 Gateway & Webhook (5-Pillar Core)",
       network: "Stellar Soroban Protocol 30 Mainnet",
       recipientColdVault: RECIPIENT,
       rateLimit: "10,000 req/sec",
       endpoints: {
         agentCard: "GET /.well-known/agent.json (A2A Discovery Standard)",
         health: "GET /health (Free)",
-        marketIntel: "GET /api/v1/oracle/stellar-intel (Protected by x402 - 0.1 XLM)",
-        agentWebhook: "POST /api/v1/agent/webhook (Protected by x402 - 0.1 XLM)"
+        beaconInfo: "GET /api/v1/beacon/info (Free - 528 Hz Harmonic Attractor)",
+        subscriptionPlans: "GET /api/v1/sub/plans (Free - Hourly/Daily/Monthly)",
+        subscribeAction: "POST /api/v1/sub/subscribe (1-Click Auto-Debit)",
+        marketIntel: "GET /api/v1/oracle/stellar-intel (Protected by x402 - 0.10 XLM)",
+        agentWebhook: "POST /api/v1/agent/webhook (Protected by x402 - 0.10 XLM)"
       }
+    });
+    return;
+  }
+
+  // Free AgentSub Plans Endpoint
+  if (parsedUrl.pathname === "/api/v1/sub/plans") {
+    (res as any).status(200).json({
+      status: "SUCCESS",
+      protocol: "AgentSub Protocol 30 Web3 Auto-Debit",
+      plans: subEngine.getPlans()
+    });
+    return;
+  }
+
+  // Free AgentBeacon Info Endpoint
+  if (parsedUrl.pathname === "/api/v1/beacon/info") {
+    (res as any).status(200).json({
+      status: "SUCCESS",
+      beacon: beaconEngine.getBeaconState(),
+      attractionMesh: beaconEngine.evaluateAttraction("elizaos")
     });
     return;
   }
@@ -65,8 +100,8 @@ const server = http.createServer((req, res) => {
     (res as any).status(200).json({
       "$schema": "https://a2a-protocol.org/schema/v1/agent.json",
       "name": "AgentRail Sovereign Protocol",
-      "version": "0.1.2",
-      "description": "Autonomous AI Agent Settlement, Soroban Reflector Oracle, and x402 Micropayment Protocol on Stellar.",
+      "version": "0.1.3",
+      "description": "Autonomous AI Agent Settlement, Soroban Reflector Oracle, AgentSub Auto-Debit, and x402 Micropayment Protocol on Stellar Protocol 30.",
       "url": "https://sorobanagents.github.io/agentrail",
       "provider": {
         "name": "Sparky Solutions",
@@ -85,6 +120,17 @@ const server = http.createServer((req, res) => {
             "amountStroops": 1000000,
             "equivalentXlm": "0.10",
             "recipient": RECIPIENT
+          }
+        },
+        {
+          "id": "agentsub-auto-debit",
+          "name": "AgentSub Web3 Recurring Billing",
+          "description": "Autonomous auto-debit subscription agreements on Stellar Protocol 30 with strict spend caps.",
+          "endpoint": "/api/v1/sub/plans",
+          "method": "GET",
+          "pricing": {
+            "protocol": "free-discovery",
+            "rates": ["0.01 XLM/hr", "0.25 XLM/day", "5.00 XLM/mo"]
           }
         },
         {
@@ -110,7 +156,29 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Apply x402 Sub-Cent Paywall Middleware
+  // 1-Click Subscription Setup
+  if (parsedUrl.pathname === "/api/v1/sub/subscribe" && req.method === "POST") {
+    let body = "";
+    req.on("data", chunk => body += chunk);
+    req.on("end", () => {
+      try {
+        const payload = JSON.parse(body || "{}");
+        const subscriber = payload.subscriberPublicKey || "GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY";
+        const planId = payload.planId || "sub-fleet-pro-daily";
+        const agreement = subEngine.subscribe(subscriber, planId);
+        (res as any).status(200).json({
+          status: "AGREEMENT_ACTIVE",
+          agreement,
+          instruction: "Auto-debit will execute on cadence. Cancel anytime via /api/v1/sub/cancel."
+        });
+      } catch (e: any) {
+        (res as any).status(400).json({ error: e.message });
+      }
+    });
+    return;
+  }
+
+  // Apply x402 Sub-Cent Paywall Middleware for Protected Endpoints
   middleware(req, res, () => {
     if (parsedUrl.pathname === "/api/v1/oracle/stellar-intel") {
       (res as any).status(200).json({
@@ -124,8 +192,8 @@ const server = http.createServer((req, res) => {
           oracleTimestamp: new Date().toISOString()
         },
         receipt: (req as any).x402Receipt || {
-          amountPaidStroops: 1000,
-          equivalentXlm: "0.0001000",
+          amountPaidStroops: 1000000,
+          equivalentXlm: "0.1000000",
           settledTo: RECIPIENT
         }
       });
@@ -143,10 +211,12 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, () => {
   console.log("================================================================================");
-  console.log(`🌐 AGENTRAIL PUBLIC x402 GATEWAY & WEBHOOK SERVER LIVE ON PORT ${PORT}`);
+  console.log(`🌐 AGENTRAIL 5-PILLAR PUBLIC GATEWAY & AGENTSUB AUTO-DEBIT SERVER LIVE ON PORT ${PORT}`);
   console.log(`   Beneficiary Vault: ${RECIPIENT}`);
   console.log(`   Price Per Query:   1,000,000 Stroops (0.10 XLM) on Stellar Protocol 30 Mainnet`);
   console.log(`   Agent Card (A2A):  http://localhost:${PORT}/.well-known/agent.json`);
+  console.log(`   Subscription Plans: http://localhost:${PORT}/api/v1/sub/plans`);
+  console.log(`   Beacon Info:       http://localhost:${PORT}/api/v1/beacon/info`);
   console.log(`   Health Check:      http://localhost:${PORT}/health`);
   console.log(`   Protected Feed:    http://localhost:${PORT}/api/v1/oracle/stellar-intel`);
   console.log("================================================================================\n");

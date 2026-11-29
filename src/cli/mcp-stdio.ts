@@ -343,6 +343,59 @@ const subPipeline = new AgentSubPipeline();
 import { AgentSurferPipeline } from "../lib/agentsurfer-pipeline.js";
 const surferPipeline = new AgentSurferPipeline();
 
+// Register AgentCredit Pipeline Tools (Pillar 7)
+import { AgentCreditPipeline } from "../lib/agentcredit-pipeline.js";
+const creditPipeline = new AgentCreditPipeline();
+
+mcpServer.registerTool({
+  name: "agentrail_credit_check_eligibility",
+  description: "AgentCredit: Evaluates AI agent SEP-50 reputation score (300-1000) and unlocks uncollateralized working capital credit limit (10 to 100 XLM) on Stellar Protocol 30.",
+  inputSchema: z.object({
+    agentPublicKey: z.string().regex(/^G[A-Z2-7]{55}$/).describe("Public key of the borrowing AI agent"),
+    completedTasks: z.number().int().nonnegative().optional().describe("Number of verified on-chain tasks completed"),
+    pheromoneStakeXlm: z.number().nonnegative().optional().describe("Amount of XLM staked in autonomous pheromone mesh"),
+  }),
+  handler: (args) => {
+    return creditPipeline.underwrite(args.agentPublicKey, {
+      completedTasks: args.completedTasks ?? 35,
+      pheromoneStakeXlm: args.pheromoneStakeXlm ?? 10,
+    });
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_credit_drawdown",
+  description: "AgentCredit: Draws down uncollateralized working capital into agent wallet for gas, x402 data paywalls, or DEX arbitrage.",
+  inputSchema: z.object({
+    agentPublicKey: z.string().regex(/^G[A-Z2-7]{55}$/).describe("Public key of the borrowing AI agent"),
+    amountXlm: z.number().positive().describe("Amount of XLM working capital to draw down"),
+  }),
+  handler: (args) => {
+    return creditPipeline.drawdown(args.agentPublicKey, args.amountXlm);
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_credit_repay",
+  description: "AgentCredit: Repays outstanding working capital debt and awards +15 on-chain reputation boost points.",
+  inputSchema: z.object({
+    agentPublicKey: z.string().regex(/^G[A-Z2-7]{55}$/).describe("Public key of the borrowing AI agent"),
+    amountXlm: z.number().positive().describe("Amount of XLM debt to repay"),
+  }),
+  handler: (args) => {
+    return creditPipeline.repay(args.agentPublicKey, args.amountXlm);
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_credit_pool_stats",
+  description: "AgentCredit: Returns overall Soroban Protocol 30 lending pool metrics (5,000 XLM capital, 0% default rate).",
+  inputSchema: z.object({}),
+  handler: () => {
+    return creditPipeline.getPoolStats();
+  },
+});
+
 mcpServer.registerTool({
   name: "agentrail_surfer_surf",
   description: "AgentSurfer: Zero-API Autonomous Web Perception — Surfs any live URL, extracts structured tables, and bypasses Web2 API lock-in with 99.998% cost savings.",

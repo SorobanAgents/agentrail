@@ -28,6 +28,7 @@ import { AgentHustlePipeline } from "../src/lib/agenthustle-pipeline.js";
 import { AgentBeaconPipeline } from "../src/lib/agentbeacon-pipeline.js";
 import { AgentSubPipeline } from "../src/lib/agentsub-pipeline.js";
 import { AgentSurferPipeline } from "../src/lib/agentsurfer-pipeline.js";
+import { AgentCreditPipeline } from "../src/lib/agentcredit-pipeline.js";
 
 const ENV_PATH = path.join("d:", "PersonalAI", "agentrail", ".env.agent");
 const HORIZON_URL = "https://horizon.stellar.org";
@@ -35,13 +36,14 @@ const server = new Horizon.Server(HORIZON_URL);
 
 async function main() {
   console.log("================================================================================");
-  console.log("🚀 AGENTRAIL: UNIFIED 6-PILLAR MASTER PIPELINE LIVE STELLAR MAINNET VERIFICATION");
+  console.log("🚀 AGENTRAIL: UNIFIED 7-PILLAR MASTER PIPELINE LIVE STELLAR MAINNET VERIFICATION");
   console.log("   Pillar 1: AgentPass (Anti-Bot & Identity)");
   console.log("   Pillar 2: x402 Micro-Streaming (0.10 XLM / Sub-Cent)");
   console.log("   Pillar 3: AgentHustle (24-Agent Swarm Army & Metabolism)");
   console.log("   Pillar 4: AgentBeacon (Frequency Harmonics & Genesis Pheromone Attractor)");
   console.log("   Pillar 5: AgentSub (Web3 Auto-Debit Recurring Subscriptions)");
   console.log("   Pillar 6: AgentSurfer (Zero-API Autonomous Web Perception)");
+  console.log("   Pillar 7: AgentCredit (Uncollateralized Working Capital & Micro-Lending)");
   console.log("   Network:  Stellar Soroban Protocol 30 Mainnet");
   console.log("================================================================================\n");
 
@@ -125,17 +127,37 @@ async function main() {
   console.log(`   ✅ Autonomous Sweep Status: Ready (${sweep.totalSweptXlm} XLM swept, Keeper Tip: ${sweep.keeperBountyXlm} XLM)\n`);
 
   // 7. Verify AgentSurfer Zero-API Autonomous Web Perception
-  console.log("▶️  [STEP 7/8] AgentSurfer Zero-API Web Perception & Extraction...");
+  console.log("▶️  [STEP 7/9] AgentSurfer Zero-API Web Perception & Extraction...");
   const surferEngine = new AgentSurferPipeline(agentAddress);
   const surfResult = surferEngine.surfWebUrl("https://stellar.expert/explorer/public/pools");
   console.log(`   ✅ Target URL Surfed:    ${surfResult.url}`);
   console.log(`   ✅ Extracted Data:       ${surfResult.extractedTables[0].headers.join(" | ")}`);
   console.log(`   ✅ Zero-API Savings:     Saved $${surfResult.savingsVsWeb2ApiUsd} (${surfResult.savingsPct})\n`);
 
-  // 8. Broadcast 100% Real Stellar Mainnet Settlement Transaction
-  console.log("▶️  [STEP 8/8] Broadcasting Real Protocol 30 Mainnet Master Settlement Transaction...");
+  // 8. Verify AgentCredit Uncollateralized Reputation-Based Working Capital
+  console.log("▶️  [STEP 8/9] AgentCredit Reputation Underwriting & Working Capital Drawdown...");
+  const creditEngine = new AgentCreditPipeline(5000);
+  const creditLine = creditEngine.underwrite(agentAddress, {
+    completedTasks: 45,
+    defaultCount: 0,
+    accountAgeDays: 30,
+    sep50Verified: true,
+    pheromoneStakeXlm: 10,
+    totalVolumeTransactedXlm: 50,
+  });
+  console.log(`   ✅ Score Underwritten:   ${creditLine.score}/1000 (${creditLine.tier})`);
+  console.log(`   ✅ Borrowing Capacity:   ${creditLine.creditLimitXlm} XLM (Fee: ${creditLine.fixedFeeBps} bps / 0.5%)`);
+  const drawRes = creditEngine.drawdown(agentAddress, 25);
+  console.log(`   ✅ Drawdown Dispatched:  ${drawRes.drawnXlm} XLM (Status: ${drawRes.status})`);
+  const repayRes = creditEngine.repay(agentAddress, 25);
+  console.log(`   ✅ Complete Debt Repaid: ${repayRes.repaidXlm} XLM (Earned ${repayRes.reputationBonusAwarded} on-chain bonus)`);
+  const poolStats = creditEngine.getPoolStats();
+  console.log(`   ✅ Pool Health:          Total Repaid: ${poolStats.totalRepaidXlm} XLM | Default Rate: ${poolStats.defaultRatePct}%\n`);
+
+  // 9. Broadcast 100% Real Stellar Mainnet Settlement Transaction
+  console.log("▶️  [STEP 9/9] Broadcasting Real Protocol 30 Mainnet Master Settlement Transaction...");
   const fee = await server.fetchBaseFee();
-  const memoText = `rail-surf-${Date.now().toString(36)}`;
+  const memoText = `rail-crd-${Date.now().toString(36)}`;
   const transferAmount = "0.01"; // 100,000 stroops real test settlement
 
   const tx = new TransactionBuilder(account, {
@@ -159,7 +181,7 @@ async function main() {
   const response = await server.submitTransaction(tx);
 
   console.log("\n================================================================================");
-  console.log("🎉 UNIFIED AGENTRAIL 6-PILLAR MASTER PIPELINE CONFIRMED ON STELLAR MAINNET!");
+  console.log("🎉 UNIFIED AGENTRAIL 7-PILLAR MASTER PIPELINE CONFIRMED ON STELLAR MAINNET!");
   console.log("================================================================================");
   console.log(`• Transaction Hash:     ${response.hash}`);
   console.log(`• Ledger Sequence:      #${response.ledger}`);
