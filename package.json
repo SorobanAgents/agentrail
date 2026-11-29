@@ -1,14 +1,16 @@
 {
   "name": "@sparkysolutions/agentrail",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Autonomous AI Agent Scoped-Allowance & Micro-Settlement Protocol on Stellar & Soroban",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "agentrail-mcp": "./dist/cli/mcp-stdio.js"
+    "agentrail": "dist/cli/mcp-stdio.js",
+    "agentrail-mcp": "dist/cli/mcp-stdio.js"
   },
   "files": [
     "dist",
+    "smithery.yaml",
     "smithery.json",
     "glama.json",
     "README.md"
