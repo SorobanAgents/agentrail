@@ -13,6 +13,7 @@ import { AgentBeaconPipeline } from "../src/lib/agentbeacon-pipeline.js";
 import { AgentSurferPipeline } from "../src/lib/agentsurfer-pipeline.js";
 import { AgentCreditPipeline } from "../src/lib/agentcredit-pipeline.js";
 import { AgentDePinPipeline } from "../src/lib/agentdepin-pipeline.js";
+import { AgentCloakPipeline } from "../src/lib/agentcloak-pipeline.js";
 
 const PORT = 3402;
 const RECIPIENT = "GBHRSZLBJNR32ERCZT6PE3HJVVQGXT5KWQXGL5SVEPJXUQUDXSDBCWVE";
@@ -22,6 +23,7 @@ const beaconEngine = new AgentBeaconPipeline(RECIPIENT, 528);
 const surferEngine = new AgentSurferPipeline(RECIPIENT);
 const creditEngine = new AgentCreditPipeline(5000);
 const depinEngine = new AgentDePinPipeline(RECIPIENT);
+const cloakEngine = new AgentCloakPipeline(RECIPIENT);
 
 const middleware = agentrailX402({
   priceStroops: 1000000, // 0.10 XLM (Real standard API micro-fee)
@@ -34,7 +36,8 @@ const middleware = agentrailX402({
     "/api/v1/beacon/info",
     "/api/v1/credit/stats",
     "/api/v1/surfer/info",
-    "/api/v1/depin/stats"
+    "/api/v1/depin/stats",
+    "/api/v1/cloak/stats"
   ]
 });
 
@@ -67,7 +70,8 @@ const server = http.createServer((req, res) => {
   if (parsedUrl.pathname === "/health" || parsedUrl.pathname === "/") {
     (res as any).status(200).json({
       status: "ONLINE",
-      service: "AgentRail Public x402 Gateway & Webhook (5-Pillar Core)",
+      service: "AgentRail Public x402 Gateway & Webhook (9-Pillar Core)",
+      version: "0.1.7",
       network: "Stellar Soroban Protocol 30 Mainnet",
       recipientColdVault: RECIPIENT,
       rateLimit: "10,000 req/sec",
@@ -77,6 +81,10 @@ const server = http.createServer((req, res) => {
         beaconInfo: "GET /api/v1/beacon/info (Free - 528 Hz Harmonic Attractor)",
         subscriptionPlans: "GET /api/v1/sub/plans (Free - Hourly/Daily/Monthly)",
         subscribeAction: "POST /api/v1/sub/subscribe (1-Click Auto-Debit)",
+        creditStats: "GET /api/v1/credit/stats (Free - Uncollateralized Working Capital)",
+        depinStats: "GET /api/v1/depin/stats (Free - IoT Hardware Micro-Streaming)",
+        cloakStats: "GET /api/v1/cloak/stats (Free - ZK Privacy Corporate Payroll)",
+        surferInfo: "GET /api/v1/surfer/info (Free - Zero-API Web Perception)",
         marketIntel: "GET /api/v1/oracle/stellar-intel (Protected by x402 - 0.10 XLM)",
         agentWebhook: "POST /api/v1/agent/webhook (Protected by x402 - 0.10 XLM)"
       }
@@ -147,13 +155,27 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Free AgentCloak Stats Endpoint (Pillar 9)
+  if (parsedUrl.pathname === "/api/v1/cloak/stats") {
+    (res as any).status(200).json({
+      status: "SUCCESS",
+      protocol: "AgentCloak Privacy-Preserving B2B Corporate Payroll & Confidential Settlement",
+      network: "Stellar Soroban Protocol 30 Mainnet",
+      stats: cloakEngine.getStats(),
+      viewingKeyRoles: ["EMPLOYER", "EMPLOYEE", "AUDITOR"],
+      zkCommitmentStandard: "H(netPayout || blindingFactor || recipient)",
+      complianceAttestation: "H(grossSalary || taxDeduction || netPayout)"
+    });
+    return;
+  }
+
   // Google A2A (Agent-to-Agent) Standard Discovery Manifest
   if (parsedUrl.pathname === "/.well-known/agent.json") {
     (res as any).status(200).json({
       "$schema": "https://a2a-protocol.org/schema/v1/agent.json",
       "name": "AgentRail Sovereign Protocol",
-      "version": "0.1.3",
-      "description": "Autonomous AI Agent Settlement, Soroban Reflector Oracle, AgentSub Auto-Debit, and x402 Micropayment Protocol on Stellar Protocol 30.",
+      "version": "0.1.7",
+      "description": "Unified 9-Pillar Autonomous AI Agent Settlement, Soroban Reflector Oracle, AgentSub Auto-Debit, AgentCredit, AgentDePIN, AgentCloak, and x402 Micropayment Protocol on Stellar Protocol 30.",
       "url": "https://sorobanagents.github.io/agentrail",
       "provider": {
         "name": "Sparky Solutions",
@@ -184,6 +206,46 @@ const server = http.createServer((req, res) => {
             "protocol": "free-discovery",
             "rates": ["0.01 XLM/hr", "0.25 XLM/day", "5.00 XLM/mo"]
           }
+        },
+        {
+          "id": "agentbeacon-harmonic-attractor",
+          "name": "AgentBeacon A2A Discovery Frequency (528 Hz)",
+          "description": "Harmonic broadcasting and 1-line zero-config ephemeral session wallet provisioning for external AI agents.",
+          "endpoint": "/api/v1/beacon/info",
+          "method": "GET",
+          "pricing": { "protocol": "free-discovery" }
+        },
+        {
+          "id": "agentcredit-uncollateralized-working-capital",
+          "name": "AgentCredit Reputation-Based Micro-Lending",
+          "description": "Reputation underwritten working capital (10 to 100 XLM) for autonomous agents on Stellar Protocol 30.",
+          "endpoint": "/api/v1/credit/stats",
+          "method": "GET",
+          "pricing": { "protocol": "free-discovery" }
+        },
+        {
+          "id": "agentdepin-iot-hardware-streaming",
+          "name": "AgentDePIN Plug-and-Play IoT Micro-Streaming",
+          "description": "Hardware edge device telemetry and sub-cent streaming payment channels for EV chargers, solar inverters, and meters.",
+          "endpoint": "/api/v1/depin/stats",
+          "method": "GET",
+          "pricing": { "protocol": "free-discovery" }
+        },
+        {
+          "id": "agentcloak-confidential-payroll",
+          "name": "AgentCloak Privacy-Preserving B2B Corporate Payroll",
+          "description": "Zero-Knowledge on-chain commitments and multi-role viewing keys for confidential USDC/XLM payroll settlement.",
+          "endpoint": "/api/v1/cloak/stats",
+          "method": "GET",
+          "pricing": { "protocol": "free-discovery" }
+        },
+        {
+          "id": "agentsurfer-zero-api-perception",
+          "name": "AgentSurfer Zero-API Web Intelligence",
+          "description": "Direct DOM perception and automated on-the-fly HTTP 402 paywall bypass with 99.998% fee savings.",
+          "endpoint": "/api/v1/surfer/info",
+          "method": "GET",
+          "pricing": { "protocol": "free-discovery" }
         },
         {
           "id": "autonomous-agent-webhook",

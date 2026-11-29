@@ -63,6 +63,16 @@ export class X402Gateway {
     customStroops?: bigint,
     ttlSeconds = 300 // 5 minutes validity
   ): PaymentChallenge {
+    // Memory leak protection: periodically prune expired nonces (MiroFish Pillar 10)
+    if (this.activeChallenges.size > 1000) {
+      const now = Math.floor(Date.now() / 1000);
+      for (const [nonceKey, c] of this.activeChallenges.entries()) {
+        if (now > c.expiresAt) {
+          this.activeChallenges.delete(nonceKey);
+        }
+      }
+    }
+
     const nonce = createHash("sha256")
       .update(`${Date.now()}-${Math.random()}-${this.destinationWallet}`)
       .digest("hex")

@@ -129,9 +129,30 @@ export class AgentSubPipeline {
     for (const sub of this.activeSubscriptions.values()) {
       if (sub.isActive && Date.now() >= sub.nextChargeTimestamp - 60000) {
         const rate = parseFloat(sub.rateXlm);
-        sub.totalSpentXlm = (parseFloat(sub.totalSpentXlm) + rate).toFixed(4);
+        const currentSpent = parseFloat(sub.totalSpentXlm);
+        const spendCap = parseFloat(sub.spendCapXlm);
+
+        if (currentSpent + rate > spendCap) {
+          // Spend cap ceiling reached: deactivate subscription to prevent unauthorized drain
+          sub.isActive = false;
+          continue;
+        }
+
+        sub.totalSpentXlm = (currentSpent + rate).toFixed(4);
         count++;
         swept += rate;
+
+        const intervalMs =
+          sub.cadence === "HOURLY"
+            ? 3600 * 1000
+            : sub.cadence === "DAILY"
+            ? 86400 * 1000
+            : 30 * 86400 * 1000;
+
+        sub.nextChargeTimestamp = Date.now() + intervalMs;
+        if (parseFloat(sub.totalSpentXlm) >= spendCap) {
+          sub.isActive = false;
+        }
       }
     }
 

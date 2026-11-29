@@ -630,38 +630,98 @@ rl.on("line", async (line) => {
         },
         serverInfo: {
           name: "agentrail-mcp",
-          version: "0.1.0",
+          version: "0.1.6",
         },
       });
     } else if (method === "notifications/initialized") {
       // client ack
     } else if (method === "tools/list") {
+      function resolveZodSchema(schema: any): Record<string, any> {
+        let curr = schema;
+        let isOptional = false;
+        let defaultValue: any = undefined;
+        let description = curr?.description || "";
+
+        while (curr?._def?.innerType || curr?._def?.schema) {
+          if (curr._def.typeName === "ZodOptional" || curr._def.typeName === "ZodNullable") {
+            isOptional = true;
+          }
+          if (curr._def.typeName === "ZodDefault") {
+            defaultValue = typeof curr._def.defaultValue === "function" ? curr._def.defaultValue() : curr._def.defaultValue;
+            isOptional = true;
+          }
+          description = description || curr.description || curr._def.innerType?.description || "";
+          curr = curr._def.innerType || curr._def.schema;
+        }
+
+        const typeName = curr?._def?.typeName;
+        description = description || curr?.description || "";
+
+        const propDef: Record<string, any> = { description };
+        if (defaultValue !== undefined) {
+          propDef.default = defaultValue;
+        }
+
+        if (typeName === "ZodNumber") {
+          propDef.type = "number";
+        } else if (typeName === "ZodBoolean") {
+          propDef.type = "boolean";
+        } else if (typeName === "ZodEnum") {
+          propDef.type = "string";
+          propDef.enum = curr._def.values;
+        } else if (typeName === "ZodUnion") {
+          const literals = curr._def.options
+            ?.map((opt: any) => opt?._def?.value)
+            .filter((v: any) => v !== undefined);
+          if (literals && literals.length > 0) {
+            propDef.type = typeof literals[0] === "number" ? "number" : "string";
+            propDef.enum = literals;
+          } else {
+            propDef.type = "string";
+          }
+        } else if (typeName === "ZodArray") {
+          propDef.type = "array";
+          const itemSchema = curr._def.type;
+          if (itemSchema) {
+            const resolvedItem = resolveZodSchema(itemSchema);
+            delete resolvedItem.isOptional;
+            propDef.items = resolvedItem;
+          } else {
+            propDef.items = { type: "string" };
+          }
+        } else if (typeName === "ZodObject") {
+          propDef.type = "object";
+          const innerProps: Record<string, any> = {};
+          const innerRequired: string[] = [];
+          const innerShape = curr._def.shape?.() || {};
+          for (const [k, v] of Object.entries(innerShape)) {
+            const resolved = resolveZodSchema(v);
+            if (!resolved.isOptional) innerRequired.push(k);
+            delete resolved.isOptional;
+            innerProps[k] = resolved;
+          }
+          propDef.properties = innerProps;
+          if (innerRequired.length > 0) propDef.required = innerRequired;
+        } else {
+          propDef.type = "string";
+        }
+
+        propDef.isOptional = isOptional || defaultValue !== undefined;
+        return propDef;
+      }
+
       const toolDefs = mcpServer.getTools().map((t) => {
         const properties: Record<string, any> = {};
         const required: string[] = [];
         const shape = (t.inputSchema as any)?._def?.shape?.() || (t.inputSchema as any)?._def?.schema?._def?.shape?.() || {};
 
         for (const [key, val] of Object.entries(shape)) {
-          const typeName = (val as any)?._def?.typeName;
-          let propType = "string";
-          if (typeName === "ZodNumber") propType = "number";
-          if (typeName === "ZodBoolean") propType = "boolean";
-          if (typeName === "ZodArray") propType = "array";
-          if (typeName === "ZodEnum") {
-            properties[key] = {
-              type: "string",
-              enum: (val as any)._def.values,
-              description: (val as any).description || "",
-            };
-            continue;
-          }
-          properties[key] = {
-            type: propType,
-            description: (val as any).description || "",
-          };
-          if (!(val as any).isOptional?.()) {
+          const resolved = resolveZodSchema(val);
+          if (!resolved.isOptional) {
             required.push(key);
           }
+          delete resolved.isOptional;
+          properties[key] = resolved;
         }
 
         return {

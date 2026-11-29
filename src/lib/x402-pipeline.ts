@@ -55,8 +55,9 @@ export function agentrailX402(config: X402PipelineConfig) {
 
     res.setHeader('Access-Control-Expose-Headers', 'WWW-Authenticate, X-402-Payment-Receipt');
 
-    // 2. Check exempt paths
-    if (config.allowFreePaths && config.allowFreePaths.includes(req.path)) {
+    // 2. Check exempt paths (supports Express req.path, Connect, and raw Node.js req.url)
+    const requestPath = req.path || (req.url ? req.url.split('?')[0] : '');
+    if (config.allowFreePaths && config.allowFreePaths.includes(requestPath)) {
       return next();
     }
 

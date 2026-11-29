@@ -1,6 +1,6 @@
 {
   "name": "@sparkysolutions/agentrail",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Autonomous AI Agent Scoped-Allowance & Micro-Settlement Protocol on Stellar & Soroban",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

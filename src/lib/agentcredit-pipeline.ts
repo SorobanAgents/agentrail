@@ -95,6 +95,10 @@ export class AgentCreditPipeline {
    * Dispatches working capital to agent wallet.
    */
   public drawdown(agentPublicKey: string, amountXlm: number) {
+    if (amountXlm <= 0 || isNaN(amountXlm)) {
+      throw new Error(`Drawdown amount (${amountXlm}) must be strictly positive`);
+    }
+
     let line = this.creditLines.get(agentPublicKey);
     if (!line) {
       line = this.underwrite(agentPublicKey);
@@ -129,9 +133,17 @@ export class AgentCreditPipeline {
    * Repays borrowed working capital and awards on-chain reputation bonus.
    */
   public repay(agentPublicKey: string, amountXlm: number) {
+    if (amountXlm <= 0 || isNaN(amountXlm)) {
+      throw new Error(`Repayment amount (${amountXlm}) must be strictly positive`);
+    }
+
     const line = this.creditLines.get(agentPublicKey);
     if (!line) {
       throw new Error(`No active credit line found for ${agentPublicKey}`);
+    }
+
+    if (line.drawnXlm <= 0) {
+      throw new Error(`Agent has zero outstanding debt to repay`);
     }
 
     if (amountXlm > line.drawnXlm) {

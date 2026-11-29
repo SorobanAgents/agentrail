@@ -41,6 +41,9 @@ export class AgentDePinPipeline {
     rateStroopsPerUnit: number = 100,
     unitName: string = "watt_hour"
   ): DePinDeviceRecord {
+    if (rateStroopsPerUnit <= 0 || isNaN(rateStroopsPerUnit)) {
+      throw new Error(`rateStroopsPerUnit must be strictly positive, received ${rateStroopsPerUnit}`);
+    }
     const deviceId = this.nextDeviceId++;
     const record: DePinDeviceRecord = {
       deviceId,
@@ -67,6 +70,10 @@ export class AgentDePinPipeline {
     units: number,
     telemetryPayload: Record<string, any> = {}
   ) {
+    if (units <= 0 || isNaN(units)) {
+      throw new Error(`Sensor units (${units}) must be strictly positive`);
+    }
+
     const device = this.devices.get(deviceId);
     if (!device) {
       throw new Error(`DePIN Device #${deviceId} not found`);

@@ -149,6 +149,10 @@ export class AgentCloakPipeline {
       taxDeductionUsdc: number;
     }>
   ): PayrollBatchManifest {
+    if (!unshieldedEmployees || unshieldedEmployees.length === 0) {
+      throw new Error("Payroll list must contain at least one employee record");
+    }
+
     const batchId = this.nextBatchId++;
     let totalGross = 0;
     let totalTax = 0;
@@ -156,6 +160,16 @@ export class AgentCloakPipeline {
     const entries: ShieldedSalaryEntry[] = [];
 
     for (const emp of unshieldedEmployees) {
+      if (emp.grossSalaryUsdc <= 0 || isNaN(emp.grossSalaryUsdc)) {
+        throw new Error(`Gross salary for ${emp.employeePublicKey} must be strictly positive`);
+      }
+      if (emp.taxDeductionUsdc < 0 || isNaN(emp.taxDeductionUsdc)) {
+        throw new Error(`Tax deduction for ${emp.employeePublicKey} cannot be negative`);
+      }
+      if (emp.grossSalaryUsdc <= emp.taxDeductionUsdc) {
+        throw new Error(`Gross salary ($${emp.grossSalaryUsdc}) must exceed tax deduction ($${emp.taxDeductionUsdc}) to ensure positive net payout`);
+      }
+
       const netPayout = emp.grossSalaryUsdc - emp.taxDeductionUsdc;
       totalGross += emp.grossSalaryUsdc;
       totalTax += emp.taxDeductionUsdc;
