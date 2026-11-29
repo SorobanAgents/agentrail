@@ -74,6 +74,25 @@ async function main() {
     }
     console.log(`📢 COMMANDER DIRECTIVE:   "${velocityAudit.remedialFleetOrder}"`);
 
+    // 2.5 Real Stellar Protocol 30 DEX Arbitrage & Spread Scanner
+    console.log(`🔍 Scanning Live Stellar Mainnet DEX (XLM/USDC)...`);
+    try {
+      const usdc = new Asset("USDC", "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN");
+      const ob = await server.orderbook(Asset.native(), usdc).call();
+      const topBid = ob.bids[0];
+      const topAsk = ob.asks[0];
+      if (topBid && topAsk) {
+        const spreadPct = ((parseFloat(topAsk.price) - parseFloat(topBid.price)) / parseFloat(topBid.price)) * 100;
+        console.log(`   • Real DEX Bid: ${topBid.price} USDC | Ask: ${topAsk.price} USDC | Spread: ${spreadPct.toFixed(4)}%`);
+      }
+      const paths = await server.strictSendPaths(Asset.native(), "0.5", [Asset.native()]).call();
+      if (paths.records.length > 0) {
+        console.log(`   • Circular Arbitrage Routes Evaluated: ${paths.records.length} path(s) active on-chain`);
+      }
+    } catch (err: any) {
+      console.log(`   • DEX Scan Note: ${err.message}`);
+    }
+
     // 3. Dispatch the 24-agent swarm fleet
     console.log(`🚀 Dispatching 24-Agent Fleet across Arbitrage, x402 Data, NFTs, and Bounties...`);
     const fleetResult = await hustle.dispatchFleetSwarm();

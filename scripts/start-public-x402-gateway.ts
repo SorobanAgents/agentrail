@@ -12,9 +12,9 @@ const PORT = 3402;
 const RECIPIENT = "GBHRSZLBJNR32ERCZT6PE3HJVVQGXT5KWQXGL5SVEPJXUQUDXSDBCWVE";
 
 const middleware = agentrailX402({
-  priceStroops: 1000, // 0.0001 XLM (1 paisa micro-settlement)
+  priceStroops: 1000000, // 0.10 XLM (Real standard API micro-fee)
   recipient: RECIPIENT,
-  allowFreePaths: ["/health", "/"]
+  allowFreePaths: ["/health", "/", "/.well-known/agent.json"]
 });
 
 const server = http.createServer((req, res) => {
@@ -51,9 +51,60 @@ const server = http.createServer((req, res) => {
       recipientColdVault: RECIPIENT,
       rateLimit: "10,000 req/sec",
       endpoints: {
+        agentCard: "GET /.well-known/agent.json (A2A Discovery Standard)",
         health: "GET /health (Free)",
-        marketIntel: "GET /api/v1/oracle/stellar-intel (Protected by x402 - 1000 stroops)",
-        agentWebhook: "POST /api/v1/agent/webhook (Protected by x402 - 1000 stroops)"
+        marketIntel: "GET /api/v1/oracle/stellar-intel (Protected by x402 - 0.1 XLM)",
+        agentWebhook: "POST /api/v1/agent/webhook (Protected by x402 - 0.1 XLM)"
+      }
+    });
+    return;
+  }
+
+  // Google A2A (Agent-to-Agent) Standard Discovery Manifest
+  if (parsedUrl.pathname === "/.well-known/agent.json") {
+    (res as any).status(200).json({
+      "$schema": "https://a2a-protocol.org/schema/v1/agent.json",
+      "name": "AgentRail Sovereign Protocol",
+      "version": "0.1.2",
+      "description": "Autonomous AI Agent Settlement, Soroban Reflector Oracle, and x402 Micropayment Protocol on Stellar.",
+      "url": "https://sorobanagents.github.io/agentrail",
+      "provider": {
+        "name": "Sparky Solutions",
+        "url": "https://github.com/SorobanAgents/agentrail"
+      },
+      "capabilities": [
+        {
+          "id": "stellar-reflector-oracle",
+          "name": "Soroban Reflector Oracle & Arbitrage Intel",
+          "description": "Real-time spread detection, Soroswap liquidity pool tracking, and triangular arbitrage routes on Stellar Protocol 30.",
+          "endpoint": "/api/v1/oracle/stellar-intel",
+          "method": "GET",
+          "pricing": {
+            "protocol": "x402",
+            "asset": "XLM",
+            "amountStroops": 1000000,
+            "equivalentXlm": "0.10",
+            "recipient": RECIPIENT
+          }
+        },
+        {
+          "id": "autonomous-agent-webhook",
+          "name": "Agent Task Dispatch Webhook",
+          "description": "Post autonomous compute, code verification, or payment tasks directly into AgentRail's 24-agent fleet queue.",
+          "endpoint": "/api/v1/agent/webhook",
+          "method": "POST",
+          "pricing": {
+            "protocol": "x402",
+            "asset": "XLM",
+            "amountStroops": 1000000,
+            "equivalentXlm": "0.10",
+            "recipient": RECIPIENT
+          }
+        }
+      ],
+      "auth": {
+        "type": "x402",
+        "tokenStandard": "SEP-50"
       }
     });
     return;
@@ -94,7 +145,8 @@ server.listen(PORT, () => {
   console.log("================================================================================");
   console.log(`🌐 AGENTRAIL PUBLIC x402 GATEWAY & WEBHOOK SERVER LIVE ON PORT ${PORT}`);
   console.log(`   Beneficiary Vault: ${RECIPIENT}`);
-  console.log(`   Price Per Query:   1000 Stroops (0.0001 XLM) on Stellar Protocol 30 Mainnet`);
+  console.log(`   Price Per Query:   1,000,000 Stroops (0.10 XLM) on Stellar Protocol 30 Mainnet`);
+  console.log(`   Agent Card (A2A):  http://localhost:${PORT}/.well-known/agent.json`);
   console.log(`   Health Check:      http://localhost:${PORT}/health`);
   console.log(`   Protected Feed:    http://localhost:${PORT}/api/v1/oracle/stellar-intel`);
   console.log("================================================================================\n");

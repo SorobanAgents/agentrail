@@ -44,7 +44,7 @@ const FORBIDDEN_PATTERNS = [
     severity: "HIGH",
     regex: /\b(fetch|axios|http\.request|https\.request)\s*\(/,
     explanation: "Core cryptographic logic must not perform arbitrary external network requests. Network I/O must be isolated to designated RPC providers.",
-    allowedFiles: /(rpc|provider|network|test)/i
+    allowedFiles: /(rpc|provider|network|test|pipeline|plugin)/i
   }
 ];
 

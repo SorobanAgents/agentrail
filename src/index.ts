@@ -20,5 +20,6 @@ export * from "./lib/universal-adapters.js";
 export * from "./lib/agentpass-pipeline.js";
 export * from "./lib/x402-pipeline.js";
 export * from "./lib/agenthustle-pipeline.js";
+export * from "./plugins/elizaos-plugin.js";
 export * from "./sdk/agent-client.js";
 export * from "./cli/sandbox.js";
