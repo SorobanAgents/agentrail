@@ -396,6 +396,56 @@ mcpServer.registerTool({
   },
 });
 
+// Register AgentDePIN Pipeline Tools (Pillar 8)
+import { AgentDePinPipeline } from "../lib/agentdepin-pipeline.js";
+const depinPipeline = new AgentDePinPipeline();
+
+mcpServer.registerTool({
+  name: "agentrail_depin_register_device",
+  description: "AgentDePIN: Registers a physical IoT hardware device (EV charger, solar inverter, weather station, smart meter) on Stellar Protocol 30.",
+  inputSchema: z.object({
+    deviceType: z.enum(["ev_charger", "solar_inverter", "weather_station", "smart_meter"]).describe("Type of connected hardware device"),
+    recipientPublicKey: z.string().regex(/^G[A-Z2-7]{55}$/).describe("Public key receiving micro-streaming payouts"),
+    rateStroopsPerUnit: z.number().int().positive().default(100).describe("Rate in stroops per metered unit (100 stroops = 0.00001 XLM)"),
+    unitName: z.string().default("watt_hour").describe("Metered unit name (e.g. 'watt_hour', 'second', 'packet')"),
+  }),
+  handler: (args) => {
+    return depinPipeline.registerDevice(args.deviceType, args.recipientPublicKey, args.rateStroopsPerUnit, args.unitName);
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_depin_record_tick",
+  description: "AgentDePIN: Records high-frequency sensor telemetry ticks with cryptographic SHA-256 digest on Stellar Protocol 30.",
+  inputSchema: z.object({
+    deviceId: z.number().int().positive().describe("ID of the registered DePIN device"),
+    units: z.number().positive().describe("Number of metered units in this sensor tick"),
+  }),
+  handler: (args) => {
+    return depinPipeline.recordTick(args.deviceId, args.units);
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_depin_settle_stream",
+  description: "AgentDePIN: Settles accumulated streaming balance to recipient wallet with instant 3-second finality and 0.00001 XLM fee.",
+  inputSchema: z.object({
+    deviceId: z.number().int().positive().describe("ID of the DePIN device to settle"),
+  }),
+  handler: (args) => {
+    return depinPipeline.settleStream(args.deviceId);
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_depin_fleet_stats",
+  description: "AgentDePIN: Returns overall IoT DePIN fleet metrics, active streams, and total metered energy/telemetry units.",
+  inputSchema: z.object({}),
+  handler: () => {
+    return depinPipeline.getFleetStats();
+  },
+});
+
 mcpServer.registerTool({
   name: "agentrail_surfer_surf",
   description: "AgentSurfer: Zero-API Autonomous Web Perception — Surfs any live URL, extracts structured tables, and bypasses Web2 API lock-in with 99.998% cost savings.",

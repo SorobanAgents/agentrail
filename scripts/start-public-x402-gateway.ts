@@ -10,12 +10,16 @@ import * as http from "http";
 import { agentrailX402 } from "../src/lib/x402-pipeline.js";
 import { AgentSubPipeline } from "../src/lib/agentsub-pipeline.js";
 import { AgentBeaconPipeline } from "../src/lib/agentbeacon-pipeline.js";
+import { AgentSurferPipeline } from "../src/lib/agentsurfer-pipeline.js";
+import { AgentCreditPipeline } from "../src/lib/agentcredit-pipeline.js";
 
 const PORT = 3402;
 const RECIPIENT = "GBHRSZLBJNR32ERCZT6PE3HJVVQGXT5KWQXGL5SVEPJXUQUDXSDBCWVE";
 
 const subEngine = new AgentSubPipeline(RECIPIENT);
 const beaconEngine = new AgentBeaconPipeline(RECIPIENT, 528);
+const surferEngine = new AgentSurferPipeline(RECIPIENT);
+const creditEngine = new AgentCreditPipeline(5000);
 
 const middleware = agentrailX402({
   priceStroops: 1000000, // 0.10 XLM (Real standard API micro-fee)
@@ -25,7 +29,9 @@ const middleware = agentrailX402({
     "/",
     "/.well-known/agent.json",
     "/api/v1/sub/plans",
-    "/api/v1/beacon/info"
+    "/api/v1/beacon/info",
+    "/api/v1/credit/stats",
+    "/api/v1/surfer/info"
   ]
 });
 
@@ -91,6 +97,37 @@ const server = http.createServer((req, res) => {
       status: "SUCCESS",
       beacon: beaconEngine.getBeaconState(),
       attractionMesh: beaconEngine.evaluateAttraction("elizaos")
+    });
+    return;
+  }
+
+  // Free AgentCredit Stats Endpoint (Pillar 7)
+  if (parsedUrl.pathname === "/api/v1/credit/stats") {
+    (res as any).status(200).json({
+      status: "SUCCESS",
+      protocol: "AgentCredit Uncollateralized Reputation-Based Working Capital",
+      network: "Stellar Soroban Protocol 30 Mainnet",
+      poolStats: creditEngine.getPoolStats(),
+      tiers: [
+        { tier: "Tier 1 (Micro)", minScore: 600, limitXlm: 10, feeBps: 150 },
+        { tier: "Tier 2 (Standard)", minScore: 700, limitXlm: 25, feeBps: 100 },
+        { tier: "Tier 3 (Growth)", minScore: 800, limitXlm: 50, feeBps: 75 },
+        { tier: "Tier 4 (Prime Autonomous)", minScore: 900, limitXlm: 100, feeBps: 50 }
+      ]
+    });
+    return;
+  }
+
+  // Free AgentSurfer Info Endpoint (Pillar 6)
+  if (parsedUrl.pathname === "/api/v1/surfer/info") {
+    (res as any).status(200).json({
+      status: "SUCCESS",
+      protocol: "AgentSurfer Zero-API Autonomous Web Perception Protocol",
+      capabilities: [
+        "Raw Web DOM Perception & Scraping without Web2 APIs",
+        "On-The-Fly HTTP 402 Paywall Resolution",
+        "Soroban Protocol 30 Attestation Verification"
+      ]
     });
     return;
   }

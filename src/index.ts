@@ -24,6 +24,7 @@ export * from "./lib/agentbeacon-pipeline.js";
 export * from "./lib/agentsub-pipeline.js";
 export * from "./lib/agentsurfer-pipeline.js";
 export * from "./lib/agentcredit-pipeline.js";
+export * from "./lib/agentdepin-pipeline.js";
 export * from "./plugins/elizaos-plugin.js";
 export * from "./sdk/agent-client.js";
 export * from "./cli/sandbox.js";
