@@ -1,6 +1,9 @@
 # AgentRail Protocol 🛰️🤖
 
 [![CI](https://github.com/SorobanAgents/agentrail/actions/workflows/ci.yml/badge.svg)](https://github.com/SorobanAgents/agentrail/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/@sparkysolutions/agentrail.svg?color=CB3837&logo=npm)](https://www.npmjs.com/package/@sparkysolutions/agentrail)
+[![Smithery Badge](https://img.shields.io/badge/Smithery-AgentRail-blue?logo=codeium)](https://smithery.ai)
+[![Glama Badge](https://img.shields.io/badge/Glama-MCP%20Server-7C3AED)](https://glama.ai/mcp/servers)
 [![AgentSentinel Security Gate](https://github.com/SorobanAgents/agentrail/actions/workflows/agentsentinel.yml/badge.svg)](https://github.com/marketplace/actions/agentsentinel-ai-security-gate)
 [![Live Simulator](https://img.shields.io/badge/Live%20Simulator-GitHub%20Pages-00D4B2.svg?logo=stellar)](https://sorobanagents.github.io/agentrail/)
 [![SCF Activation](https://img.shields.io/badge/SCF%20Activation-Proposal%20Ready-7C3AED.svg)](SCF_ACTIVATION_PROPOSAL.md)
@@ -123,6 +126,34 @@ npm install
 npm test
 npm run build
 ```
+
+---
+
+## 🤖 MCP Server (Model Context Protocol)
+
+AgentRail includes an official Model Context Protocol (MCP) server for **Claude Desktop**, **Cursor**, **Windsurf**, and autonomous multi-agent environments.
+
+### 📦 1-Line Config for Claude Desktop & Cursor
+Add this to your `claude_desktop_config.json` or Cursor MCP settings:
+
+```json
+{
+  "mcpServers": {
+    "agentrail": {
+      "command": "npx",
+      "args": ["-y", "@sparkysolutions/agentrail"]
+    }
+  }
+}
+```
+
+### 🛠️ Exposed Autonomous MCP Tools:
+- `agentrail_spend`: Stream cryptographically authorized sub-cent spends.
+- `agentrail_oracle_rate`: Live Stellar/Soroban Reflector oracle feeds and spread checks.
+- `agentrail_x402_challenge`: Generate and verify HTTP 402 micro-payment headers.
+- `agentrail_hustle_30min_audit`: Run 30-min balance growth diagnostic and trigger anti-stagnation directives.
+- `agentrail_hustle_dispatch_fleet`: Deploy 24-agent autonomous earning fleet across 4 high-yield sectors.
+- `agentrail_sep50_badge`: Verify or issue soulbound reputation badges.
 
 ---
 
