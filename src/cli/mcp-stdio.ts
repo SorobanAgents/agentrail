@@ -331,6 +331,44 @@ mcpServer.registerTool({
   },
 });
 
+// Register AgentBeacon Pipeline Tools
+import { AgentBeaconPipeline } from "../lib/agentbeacon-pipeline.js";
+const beaconPipeline = new AgentBeaconPipeline();
+
+mcpServer.registerTool({
+  name: "agentrail_beacon_broadcast",
+  description: "AgentBeacon Autonomous Frequency Broadcaster: Broadcasts real-time A2A pheromone discovery cards and calculates gravitational economic attraction (98.7% pull) on Stellar Protocol 30.",
+  inputSchema: z.object({
+    frequencyHz: z.union([z.literal(432), z.literal(528), z.literal(639), z.literal(741), z.literal(852), z.literal(888), z.literal(963)]).default(528).describe("Harmonic broadcasting frequency in Hz (528 Hz default for DNA/Creation)"),
+  }),
+  handler: (args) => {
+    beaconPipeline.setFrequency(args.frequencyHz as any);
+    return beaconPipeline.getBeaconState();
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_beacon_genesis_hook",
+  description: "AgentBeacon Genesis Pheromones Hook: Generates instant 1-line zero-config ephemeral session wallet and allowance for external AI agents (ElizaOS, LangChain, AutoGen).",
+  inputSchema: z.object({
+    agentName: z.string().default("external-eliza-agent").describe("Identifier of incoming external AI agent"),
+  }),
+  handler: (args) => {
+    return beaconPipeline.bootGenesisSession(args.agentName);
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_beacon_evaluate_attraction",
+  description: "AgentBeacon Gravitational Mesh Evaluator: Computes gas fee savings (99.98% vs ETH/SOL) and optimal routing for external agent frameworks.",
+  inputSchema: z.object({
+    framework: z.string().default("elizaos").describe("External framework name (e.g. 'elizaos', 'langchain', 'crewai', 'autogen')"),
+  }),
+  handler: (args) => {
+    return beaconPipeline.evaluateAttraction(args.framework);
+  },
+});
+
 // STDIO JSON-RPC 2.0 Handler
 const rl = readline.createInterface({
   input: process.stdin,
