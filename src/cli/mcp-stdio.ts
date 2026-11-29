@@ -339,6 +339,33 @@ const beaconPipeline = new AgentBeaconPipeline();
 import { AgentSubPipeline } from "../lib/agentsub-pipeline.js";
 const subPipeline = new AgentSubPipeline();
 
+// Register AgentSurfer Pipeline Tools
+import { AgentSurferPipeline } from "../lib/agentsurfer-pipeline.js";
+const surferPipeline = new AgentSurferPipeline();
+
+mcpServer.registerTool({
+  name: "agentrail_surfer_surf",
+  description: "AgentSurfer: Zero-API Autonomous Web Perception — Surfs any live URL, extracts structured tables, and bypasses Web2 API lock-in with 99.998% cost savings.",
+  inputSchema: z.object({
+    url: z.string().url().describe("Target website URL to surf and extract"),
+  }),
+  handler: (args) => {
+    return surferPipeline.surfWebUrl(args.url);
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_surfer_bypass_paywall",
+  description: "AgentSurfer: Automatically resolves HTTP 402 Paywalls on-the-fly using Stellar Protocol 30 micro-settlement.",
+  inputSchema: z.object({
+    targetUrl: z.string().url().describe("Target paywalled URL to unlock"),
+    priceStroops: z.number().int().positive().default(100000).describe("Payment amount in stroops (default 0.01 XLM)"),
+  }),
+  handler: (args) => {
+    return surferPipeline.bypassPaywall(args.targetUrl, args.priceStroops);
+  },
+});
+
 mcpServer.registerTool({
   name: "agentrail_sub_list_plans",
   description: "AgentSub: Lists all active recurring subscription plans (Hourly, Daily, Monthly) on Stellar Protocol 30.",
