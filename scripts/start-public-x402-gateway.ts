@@ -12,6 +12,7 @@ import { AgentSubPipeline } from "../src/lib/agentsub-pipeline.js";
 import { AgentBeaconPipeline } from "../src/lib/agentbeacon-pipeline.js";
 import { AgentSurferPipeline } from "../src/lib/agentsurfer-pipeline.js";
 import { AgentCreditPipeline } from "../src/lib/agentcredit-pipeline.js";
+import { AgentDePinPipeline } from "../src/lib/agentdepin-pipeline.js";
 
 const PORT = 3402;
 const RECIPIENT = "GBHRSZLBJNR32ERCZT6PE3HJVVQGXT5KWQXGL5SVEPJXUQUDXSDBCWVE";
@@ -20,6 +21,7 @@ const subEngine = new AgentSubPipeline(RECIPIENT);
 const beaconEngine = new AgentBeaconPipeline(RECIPIENT, 528);
 const surferEngine = new AgentSurferPipeline(RECIPIENT);
 const creditEngine = new AgentCreditPipeline(5000);
+const depinEngine = new AgentDePinPipeline(RECIPIENT);
 
 const middleware = agentrailX402({
   priceStroops: 1000000, // 0.10 XLM (Real standard API micro-fee)
@@ -31,7 +33,8 @@ const middleware = agentrailX402({
     "/api/v1/sub/plans",
     "/api/v1/beacon/info",
     "/api/v1/credit/stats",
-    "/api/v1/surfer/info"
+    "/api/v1/surfer/info",
+    "/api/v1/depin/stats"
   ]
 });
 
@@ -128,6 +131,18 @@ const server = http.createServer((req, res) => {
         "On-The-Fly HTTP 402 Paywall Resolution",
         "Soroban Protocol 30 Attestation Verification"
       ]
+    });
+    return;
+  }
+
+  // Free AgentDePIN Stats Endpoint (Pillar 8)
+  if (parsedUrl.pathname === "/api/v1/depin/stats") {
+    (res as any).status(200).json({
+      status: "SUCCESS",
+      protocol: "AgentDePIN Plug-and-Play IoT Hardware Micro-Streaming Protocol",
+      network: "Stellar Soroban Protocol 30 Mainnet",
+      fleetStats: depinEngine.getFleetStats(),
+      supportedDevices: ["ev_charger", "solar_inverter", "weather_station", "smart_meter"]
     });
     return;
   }
