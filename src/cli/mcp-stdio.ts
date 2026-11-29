@@ -335,6 +335,45 @@ mcpServer.registerTool({
 import { AgentBeaconPipeline } from "../lib/agentbeacon-pipeline.js";
 const beaconPipeline = new AgentBeaconPipeline();
 
+// Register AgentSub Pipeline Tools
+import { AgentSubPipeline } from "../lib/agentsub-pipeline.js";
+const subPipeline = new AgentSubPipeline();
+
+mcpServer.registerTool({
+  name: "agentrail_sub_list_plans",
+  description: "AgentSub: Lists all active recurring subscription plans (Hourly, Daily, Monthly) on Stellar Protocol 30.",
+  inputSchema: z.object({}),
+  handler: () => {
+    return subPipeline.getPlans();
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_sub_subscribe",
+  description: "AgentSub: Creates a 1-click recurring auto-debit subscription agreement with strict spend caps and zero manual popup signing.",
+  inputSchema: z.object({
+    subscriberPublicKey: z.string().regex(/^G[A-Z2-7]{55}$/).describe("Public key of the subscribing agent or user"),
+    planId: z.enum(["sub-oracle-micro-hourly", "sub-fleet-pro-daily", "sub-sovereign-monthly"]).describe("Subscription plan identifier"),
+    spendCapXlm: z.string().optional().describe("Optional custom financial spend cap ceiling in XLM"),
+  }),
+  handler: (args) => {
+    return subPipeline.subscribe(args.subscriberPublicKey, args.planId, args.spendCapXlm);
+  },
+});
+
+mcpServer.registerTool({
+  name: "agentrail_sub_cancel",
+  description: "AgentSub: Cancels an active recurring subscription agreement instantly with zero friction on-chain.",
+  inputSchema: z.object({
+    agreementId: z.number().int().positive().describe("Subscription agreement ID to cancel"),
+    callerPublicKey: z.string().regex(/^G[A-Z2-7]{55}$/).describe("Public key of the subscriber or merchant"),
+  }),
+  handler: (args) => {
+    const success = subPipeline.cancel(args.agreementId, args.callerPublicKey);
+    return { agreementId: args.agreementId, canceled: success, status: "DEACTIVATED" };
+  },
+});
+
 mcpServer.registerTool({
   name: "agentrail_beacon_broadcast",
   description: "AgentBeacon Autonomous Frequency Broadcaster: Broadcasts real-time A2A pheromone discovery cards and calculates gravitational economic attraction (98.7% pull) on Stellar Protocol 30.",
