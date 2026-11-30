@@ -66,7 +66,7 @@ export class LiveArbitrageExecutor {
       networkPassphrase: customConfig.networkPassphrase || Networks.PUBLIC,
       maxMicroTradeXlm: customConfig.maxMicroTradeXlm ?? 0.2,
       minReserveXlm: customConfig.minReserveXlm ?? 1.5,
-      minNetProfitBps: customConfig.minNetProfitBps ?? 5,
+      minNetProfitBps: customConfig.minNetProfitBps ?? 1,
       maxConsecutiveFailures: customConfig.maxConsecutiveFailures ?? 3,
       cooldownAfterFailureMs: customConfig.cooldownAfterFailureMs ?? 60000,
       ...customConfig,

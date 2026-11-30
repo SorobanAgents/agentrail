@@ -32,7 +32,7 @@ async function main() {
     enabled: isLiveExecution,
     maxMicroTradeXlm: 0.20,
     minReserveXlm: 1.50,
-    minNetProfitBps: 5,
+    minNetProfitBps: 1, // Ultra-sensitive: 1 bps (0.01% hurdle)
   });
 
   const targetCycles = isContinuous ? Infinity : 3;

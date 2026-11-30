@@ -17,7 +17,7 @@ import { AgentCloakPipeline } from "../src/lib/agentcloak-pipeline.js";
 import { AgentHustlePipeline } from "../src/lib/agenthustle-pipeline.js";
 
 const PORT = 3402;
-const RECIPIENT = "GBHRSZLBJNR32ERCZT6PE3HJVVQGXT5KWQXGL5SVEPJXUQUDXSDBCWVE";
+const RECIPIENT = process.env.AGENT_PUBLIC_KEY || "GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY";
 
 const subEngine = new AgentSubPipeline(RECIPIENT);
 const beaconEngine = new AgentBeaconPipeline(RECIPIENT, 528);
