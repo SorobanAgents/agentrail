@@ -8,6 +8,7 @@ import {
   AutonomousOrganismKernel,
   AgentGoal,
   ExecutionPlan,
+  withExponentialBackoff,
 } from "../src/lib/agent-cognitive-core.js";
 
 describe("AgentRail Cognitive Core - Russell & Norvig Closed-Loop Architecture", () => {
@@ -84,13 +85,32 @@ describe("AgentRail Cognitive Core - Russell & Norvig Closed-Loop Architecture",
         maxRiskStroops: 500000,
       };
 
-      const plan: ExecutionPlan = planner.formulatePlan(goal, memory, 3.2); // 3.2% spread
+      const plan: ExecutionPlan = planner.formulatePlan(goal, memory, 3.2, { epsilon: 0.0 }); // Deterministic
       expect(plan.planId).toBeDefined();
       expect(plan.selectedSector).toBe("ARBITRAGE");
+      expect(plan.isExploratory).toBe(false);
       expect(plan.utilityScore).toBeGreaterThan(0);
       expect(plan.steps.length).toBe(4);
       expect(plan.steps[0].actionName).toBe("PERCEIVE_ENVIRONMENT");
       expect(plan.steps[3].actionName).toBe("CRITIC_EVALUATION");
+    });
+
+    it("triggers Sutton's ε-greedy exploration when exploration flag fires", () => {
+      const memory = new AgentEpisodicMemory(testAgent, tempMemoryFile);
+      const planner = new AgentGoalPlanner();
+
+      const goal: AgentGoal = {
+        id: "goal_explore",
+        type: "GROW_LIQUIDITY",
+        targetGrowthStroops: 5000000,
+        maxRiskStroops: 500000,
+      };
+
+      // Force 100% exploration
+      const plan = planner.formulatePlan(goal, memory, 3.2, { epsilon: 1.0 });
+      expect(plan.isExploratory).toBe(true);
+      expect(plan.steps[1].actionName).toBe("DELIBERATE_EXPLORATORY_PROBE");
+      expect(plan.steps[1].rationale).toContain("SUTTON'S ε-GREEDY EXPLORATION");
     });
 
     it("pivots to conservative instant cashflow when reserves fall below buffer", () => {
@@ -106,7 +126,7 @@ describe("AgentRail Cognitive Core - Russell & Norvig Closed-Loop Architecture",
         maxRiskStroops: 50000,
       };
 
-      const plan = planner.formulatePlan(goal, memory, 0.2); // poor spread
+      const plan = planner.formulatePlan(goal, memory, 0.2, { epsilon: 0.0 }); // poor spread
       expect(plan.selectedSector).toBe("X402_DATA"); // Prioritizes instant x402 revenue
     });
   });
@@ -168,11 +188,68 @@ describe("AgentRail Cognitive Core - Russell & Norvig Closed-Loop Architecture",
       expect(report.chosenSector).toBeDefined();
       expect(report.criticVerdict).toBeDefined();
       expect(report.updatedStrategyWeights).toBeDefined();
+      expect(typeof report.isExploratory).toBe("boolean");
+      expect(typeof report.layer0ReflexActive).toBe("boolean");
 
       const memory = organism.getMemory();
       const experiences = memory.recallExperiences();
       expect(experiences.length).toBe(1);
       expect(experiences[0].lessonsLearned).toBe(report.criticLesson);
+    });
+
+    it("triggers Rodney Brooks' Layer 0 Subsumption Reflex on emergency reserve breach", async () => {
+      const organism = new AutonomousOrganismKernel(testAgent, tempMemoryFile);
+      // Deplete reserves in memory
+      organism.getMemory().updateWorldModel({
+        lastKnownBalanceStroops: 1000000, // 0.10 XLM (well below 1.0 XLM reserve)
+        minReserveStroops: 500000000,     // 50 XLM (forcing emergency reflex)
+      });
+
+      const report = await organism.executeCognitiveCycle();
+      expect(report.layer0ReflexActive).toBe(true);
+      expect(report.goal.type).toBe("SURVIVE_LOW_RESERVE");
+      expect(report.chosenSector).toBe("X402_DATA");
+      expect(report.isExploratory).toBe(false);
+    });
+  });
+
+  describe("Scientific Resilience Utilities (Backoff & Async Persistence)", () => {
+    it("retries transient failures with randomized jitter using withExponentialBackoff", async () => {
+      let attempts = 0;
+      const transientFn = async () => {
+        attempts += 1;
+        if (attempts < 2) {
+          throw new Error("Temporary 429 rate limit");
+        }
+        return "SUCCESS_DATA";
+      };
+
+      const result = await withExponentialBackoff(transientFn, 3, 50);
+      expect(result).toBe("SUCCESS_DATA");
+      expect(attempts).toBe(2);
+    });
+
+    it("persists memory non-blockingly using saveToDiskAsync", async () => {
+      const memory = new AgentEpisodicMemory(testAgent, tempMemoryFile);
+      memory.recordExperience({
+        id: "async_exp_01",
+        timestamp: Date.now(),
+        goalType: "GROW_LIQUIDITY",
+        actionTaken: "ACTUATE_DEX_SWAP",
+        sector: "ARBITRAGE",
+        outcome: "SUCCESS",
+        perceptSnapshot: { startingBalanceStroops: 23000000 },
+        rewardStroops: 1000000,
+        costStroops: 10000,
+        netYieldStroops: 990000,
+        lessonsLearned: "Async persistence verified",
+      });
+
+      await memory.saveToDiskAsync();
+      expect(fs.existsSync(tempMemoryFile)).toBe(true);
+      const readBack = JSON.parse(fs.readFileSync(tempMemoryFile, "utf-8"));
+      expect(readBack.worldModel.agentAddress).toBe(testAgent);
+      expect(readBack.experiences.length).toBe(1);
     });
   });
 });

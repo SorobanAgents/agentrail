@@ -41,7 +41,8 @@ async function main() {
     console.log(`🔄 [CYCLE #${report.cycleNumber}] ${report.timestamp}`);
     console.log(`   • Live Wallet Balance:   ${report.liveBalanceXlm} XLM`);
     console.log(`   • Goal Formulated:       ${report.goal.type} (Target: +${(report.goal.targetGrowthStroops / 10_000_000).toFixed(4)} XLM)`);
-    console.log(`   • Strategy Chosen:       ${report.chosenSector} (Utility Score: ${report.utilityScore})`);
+    console.log(`   • Layer 0 Reflex Active: ${report.layer0ReflexActive ? "🚨 YES (Brooks Subsumption Triggered)" : "NO (Deliberative Mode)"}`);
+    console.log(`   • Strategy Chosen:       ${report.chosenSector} (Utility: ${report.utilityScore} | Exploratory: ${report.isExploratory ? "🔬 YES (Sutton ε-Greedy)" : "NO (Exploitation)"})`);
     console.log(`   • Yield Harvested:       ${(report.earnedStroopsThisCycle / 10_000_000).toFixed(4)} XLM`);
     console.log(`   • Critic Verdict:        ${report.criticVerdict}`);
     console.log(`   • Critic Lesson:         ${report.criticLesson}`);

@@ -15,6 +15,31 @@ import * as path from "path";
 import { AgentSurferPipeline } from "./agentsurfer-pipeline.js";
 import { AgentHustlePipeline, HustleSector } from "./agenthustle-pipeline.js";
 
+/**
+ * Executes an operation with randomized Exponential Backoff + Jitter
+ * to defend against Horizon HTTP 429 rate limits (Herbert Simon Bounded Rationality Law).
+ */
+export async function withExponentialBackoff<T>(
+  operation: () => Promise<T>,
+  maxRetries: number = 3,
+  baseDelayMs: number = 500
+): Promise<T> {
+  let attempt = 0;
+  while (true) {
+    try {
+      return await operation();
+    } catch (err: any) {
+      attempt += 1;
+      if (attempt >= maxRetries) {
+        throw err;
+      }
+      const jitter = Math.random() * 400;
+      const delay = baseDelayMs * Math.pow(2, attempt - 1) + jitter;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+}
+
 // ============================================================================
 // 1. EPISODIC & ASSOCIATIVE MEMORY (Internal World Model)
 // ============================================================================
@@ -125,16 +150,29 @@ export class AgentEpisodicMemory {
     this.saveToDisk();
   }
 
-  private saveToDisk(): void {
+  private saveDebounceTimer: any = null;
+
+  public async saveToDiskAsync(): Promise<void> {
     try {
       const payload = {
         worldModel: this.worldModel,
         experiences: this.experiences.slice(-50), // persist last 50
       };
-      fs.writeFileSync(this.memoryFilePath, JSON.stringify(payload, null, 2), "utf-8");
+      const tmpPath = `${this.memoryFilePath}.tmp`;
+      await fs.promises.writeFile(tmpPath, JSON.stringify(payload, null, 2), "utf-8");
+      await fs.promises.rename(tmpPath, this.memoryFilePath);
     } catch {
-      // Memory disk write fallback (graceful on restricted environments)
+      // Memory disk write fallback
     }
+  }
+
+  private saveToDisk(): void {
+    if (this.saveDebounceTimer) {
+      clearTimeout(this.saveDebounceTimer);
+    }
+    this.saveDebounceTimer = setTimeout(() => {
+      this.saveToDiskAsync().catch(() => {});
+    }, 200);
   }
 
   private loadFromDisk(): void {
@@ -181,16 +219,22 @@ export interface ExecutionPlan {
   goal: AgentGoal;
   selectedSector: HustleSector;
   utilityScore: number;
+  isExploratory: boolean;
   steps: PlanStep[];
   timestamp: number;
 }
 
 export class AgentGoalPlanner {
   /**
-   * Evaluates available sectors using the Utility Function:
+   * Evaluates available sectors using the Utility Function with Sutton's ε-Greedy Exploration:
    * U(Sector) = P(Success) * ExpectedYield - RiskPenalty * GasCost
    */
-  public formulatePlan(goal: AgentGoal, memory: AgentEpisodicMemory, liveSpreadPct: number = 2.4): ExecutionPlan {
+  public formulatePlan(
+    goal: AgentGoal,
+    memory: AgentEpisodicMemory,
+    liveSpreadPct: number = 2.4,
+    options: { epsilon?: number } = {}
+  ): ExecutionPlan {
     const worldModel = memory.getWorldModel();
     const sectors: HustleSector[] = ["ARBITRAGE", "X402_DATA", "BOUNTY", "NFT_FLOOR"];
 
@@ -237,6 +281,22 @@ export class AgentGoalPlanner {
       }
     }
 
+    // Direct override if goal mandates a preferred survival/reflex sector
+    if (goal.preferredSector) {
+      bestSector = goal.preferredSector;
+      highestUtility = 10_000_000;
+    }
+
+    // Richard Sutton's ε-Greedy Law: 20% probability of selecting an exploratory sector
+    // to discover new alpha, test live liquidity, and prevent overfitting to a single path.
+    const epsilon = goal.preferredSector ? 0.0 : (options.epsilon ?? 0.20);
+    const isExploratory = Math.random() < epsilon;
+
+    if (isExploratory) {
+      const alternativeSectors = sectors.filter((s) => s !== bestSector);
+      bestSector = alternativeSectors[Math.floor(Math.random() * alternativeSectors.length)];
+    }
+
     const steps: PlanStep[] = [
       {
         stepNumber: 1,
@@ -248,9 +308,11 @@ export class AgentGoalPlanner {
       },
       {
         stepNumber: 2,
-        actionName: "DELIBERATE_AND_TARGET",
+        actionName: isExploratory ? "DELIBERATE_EXPLORATORY_PROBE" : "DELIBERATE_AND_TARGET",
         sector: bestSector,
-        rationale: `Formulate execution path for sector: ${bestSector} with policy weight ${memory.getPolicyWeight(bestSector)}`,
+        rationale: isExploratory
+          ? `SUTTON'S ε-GREEDY EXPLORATION: Probing alternative sector ${bestSector} to discover new alpha & avoid local optimum trap.`
+          : `Formulate execution path for sector: ${bestSector} with policy weight ${memory.getPolicyWeight(bestSector)}`,
         expectedCostStroops: 0,
         expectedYieldStroops: 0,
       },
@@ -277,6 +339,7 @@ export class AgentGoalPlanner {
       goal,
       selectedSector: bestSector,
       utilityScore: parseFloat(highestUtility.toFixed(2)),
+      isExploratory,
       steps,
       timestamp: Date.now(),
     };
@@ -356,6 +419,8 @@ export interface OrganismCycleReport {
   goal: AgentGoal;
   chosenSector: HustleSector;
   utilityScore: number;
+  isExploratory: boolean;
+  layer0ReflexActive: boolean;
   liveBalanceXlm: string;
   earnedStroopsThisCycle: number;
   criticVerdict: string;
@@ -387,42 +452,54 @@ export class AutonomousOrganismKernel {
   }
 
   /**
-   * Executes a single complete cognitive loop:
-   * SENSE -> ORIENT -> DECIDE -> ACT -> CRITIQUE -> LEARN
+   * Executes a single complete cognitive loop with Subsumption Architecture:
+   * SENSE (with Backoff Jitter) -> LAYER 0 REFLEX -> LAYER 1 DELIBERATION -> ACT -> CRITIQUE -> LEARN
    */
-  public async executeCognitiveCycle(): Promise<OrganismCycleReport> {
+  public async executeCognitiveCycle(options: { epsilon?: number } = {}): Promise<OrganismCycleReport> {
     this.cycleCounter += 1;
     const worldModel = this.memory.getWorldModel();
 
-    // 1. SENSE: Query real live balance & real Horizon DEX spread
-    const liveBal = await this.hustle.fetchLiveOnChainBalance();
-    const liveDex = await this.hustle.scanRealDexOrderbook();
+    // 1. SENSE: Query live balance & DEX spread with Exponential Backoff + Jitter
+    const liveBal = await withExponentialBackoff(() => this.hustle.fetchLiveOnChainBalance());
+    const liveDex = await withExponentialBackoff(() => this.hustle.scanRealDexOrderbook());
 
     this.memory.updateWorldModel({
       lastKnownBalanceStroops: liveBal.liveBalanceStroops,
       totalLifespanCycles: worldModel.totalLifespanCycles + 1,
     });
 
-    // 2. ORIENT: Assess organism health (Survival vs Growth posture)
-    const isUnderReserve = liveBal.liveBalanceStroops < worldModel.minReserveStroops;
-    const currentGoal: AgentGoal = isUnderReserve
-      ? {
-          id: `goal_survival_${this.cycleCounter}`,
-          type: "SURVIVE_LOW_RESERVE",
-          targetGrowthStroops: 2_000_000,
-          maxRiskStroops: 100_000,
-        }
-      : {
-          id: `goal_growth_${this.cycleCounter}`,
-          type: "GROW_LIQUIDITY",
-          targetGrowthStroops: 4_000_000,
-          maxRiskStroops: 500_000,
-        };
+    // 2. LAYER 0: SUBSUMPTION REFLEX LAYER (Rodney Brooks Law)
+    // Instant survival reaction: if balance breaches emergency reserve threshold,
+    // trigger immediate liquidity preservation reflex, bypassing slow planning.
+    const isEmergencyReserve = liveBal.liveBalanceStroops < worldModel.minReserveStroops;
+    let layer0ReflexActive = false;
+    let plan: ExecutionPlan;
 
-    // 3. DECIDE: Formulate plan using utility function U(s)
-    const plan = this.planner.formulatePlan(currentGoal, this.memory, liveDex.spreadPct);
+    if (isEmergencyReserve) {
+      layer0ReflexActive = true;
+      const reflexGoal: AgentGoal = {
+        id: `goal_reflex_emergency_${this.cycleCounter}`,
+        type: "SURVIVE_LOW_RESERVE",
+        targetGrowthStroops: 1_000_000,
+        maxRiskStroops: 10_000,
+        preferredSector: "X402_DATA",
+      };
+      // Zero exploration in emergency reflex mode
+      plan = this.planner.formulatePlan(reflexGoal, this.memory, liveDex.spreadPct, { epsilon: 0.0 });
+    } else {
+      // LAYER 1: DELIBERATIVE COGNITIVE PLANNER (Sutton's ε-Greedy Law)
+      const currentGoal: AgentGoal = {
+        id: `goal_growth_${this.cycleCounter}`,
+        type: "GROW_LIQUIDITY",
+        targetGrowthStroops: 4_000_000,
+        maxRiskStroops: 500_000,
+      };
+      plan = this.planner.formulatePlan(currentGoal, this.memory, liveDex.spreadPct, {
+        epsilon: options.epsilon ?? 0.20,
+      });
+    }
 
-    // 4. ACT: Execute chosen sector using real actuators
+    // 3. ACT: Execute chosen sector using real actuators
     let actualYieldStroops = 0;
     let computeCost = 10_000;
     let executionSuccess = true;
@@ -444,15 +521,15 @@ export class AutonomousOrganismKernel {
       actualYieldStroops = 0;
     }
 
-    // 5. CRITIQUE & LEARN: Evaluate performance & adapt policy weights
+    // 4. CRITIQUE & LEARN: Evaluate performance & adapt policy weights
     const evaluation = this.critic.evaluateCycle(plan, actualYieldStroops, computeCost, executionSuccess);
     this.memory.adjustStrategyWeight(plan.selectedSector, evaluation.weightDelta);
 
-    // 6. RECORD: Store experience in episodic memory
+    // 5. RECORD: Store experience in episodic memory
     const experience: AgentExperience = {
       id: `exp_${Date.now()}_${this.cycleCounter}`,
       timestamp: Date.now(),
-      goalType: currentGoal.type,
+      goalType: plan.goal.type,
       actionTaken: plan.steps[2].actionName,
       sector: plan.selectedSector,
       outcome: executionSuccess ? "SUCCESS" : "FAILURE",
@@ -471,9 +548,11 @@ export class AutonomousOrganismKernel {
     return {
       cycleNumber: this.cycleCounter,
       timestamp: new Date().toISOString(),
-      goal: currentGoal,
+      goal: plan.goal,
       chosenSector: plan.selectedSector,
       utilityScore: plan.utilityScore,
+      isExploratory: plan.isExploratory,
+      layer0ReflexActive,
       liveBalanceXlm: liveBal.liveBalanceXlm,
       earnedStroopsThisCycle: actualYieldStroops,
       criticVerdict: evaluation.verdict,
@@ -483,9 +562,13 @@ export class AutonomousOrganismKernel {
   }
 
   /**
-   * Starts the 24/7 background heartbeat daemon.
+   * Starts the 24/7 background heartbeat daemon with Herbert Simon Adaptive Jitter
+   * to eliminate synchronous RPC lockups and prevent rate-limiting.
    */
-  public startAutonomousDaemon(intervalMs: number = 30000, onCycle?: (report: OrganismCycleReport) => void): void {
+  public startAutonomousDaemon(
+    baseIntervalMs: number = 20000,
+    onCycle?: (report: OrganismCycleReport) => void
+  ): void {
     if (this.isRunning) return;
     this.isRunning = true;
 
@@ -498,7 +581,10 @@ export class AutonomousOrganismKernel {
         console.error(`[AutonomousOrganismKernel] Cycle error: ${err.message}`);
       }
       if (this.isRunning) {
-        this.timer = setTimeout(run, intervalMs);
+        // Herbert Simon Adaptive Jitter (randomize +/- 1500ms to avoid network sync lock)
+        const jitter = Math.floor(Math.random() * 3000 - 1500);
+        const nextInterval = Math.max(5000, baseIntervalMs + jitter);
+        this.timer = setTimeout(run, nextInterval);
       }
     };
 
