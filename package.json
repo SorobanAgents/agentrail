@@ -29,6 +29,7 @@
     "start:24-7": "npx tsx scripts/run-24-7-autonomous-fleet.ts --continuous",
     "organism:start": "npx tsx scripts/run-autonomous-organism.ts",
     "organism:24-7": "npx tsx scripts/run-autonomous-organism.ts --continuous",
+    "organism:live": "npx tsx scripts/run-autonomous-organism.ts --continuous --live-execution",
     "security:check": "node scripts/security-audit.mjs"
   },
   "keywords": [

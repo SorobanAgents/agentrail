@@ -14,6 +14,11 @@ import * as fs from "fs";
 import * as path from "path";
 import { AgentSurferPipeline } from "./agentsurfer-pipeline.js";
 import { AgentHustlePipeline, HustleSector } from "./agenthustle-pipeline.js";
+import {
+  LiveArbitrageExecutor,
+  LiveExecutionConfig,
+  LiveExecutionResult,
+} from "./live-execution-engine.js";
 
 /**
  * Executes an operation with randomized Exponential Backoff + Jitter
@@ -426,6 +431,7 @@ export interface OrganismCycleReport {
   criticVerdict: string;
   criticLesson: string;
   updatedStrategyWeights: Record<HustleSector, number>;
+  liveExecution?: LiveExecutionResult;
 }
 
 export class AutonomousOrganismKernel {
@@ -435,13 +441,15 @@ export class AutonomousOrganismKernel {
   private critic: AgentCriticEngine;
   private hustle: AgentHustlePipeline;
   private surfer: AgentSurferPipeline;
+  private liveExecutor: LiveArbitrageExecutor;
   private cycleCounter: number = 0;
   private isRunning: boolean = false;
   private timer: any = null;
 
   constructor(
     agentAddress: string = "GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY",
-    customStoragePath?: string
+    customStoragePath?: string,
+    liveExecutionConfig?: Partial<LiveExecutionConfig>
   ) {
     this.agentAddress = agentAddress;
     this.memory = new AgentEpisodicMemory(agentAddress, customStoragePath);
@@ -449,6 +457,11 @@ export class AutonomousOrganismKernel {
     this.critic = new AgentCriticEngine();
     this.hustle = new AgentHustlePipeline(agentAddress);
     this.surfer = new AgentSurferPipeline(agentAddress);
+    this.liveExecutor = new LiveArbitrageExecutor(liveExecutionConfig);
+  }
+
+  public getLiveExecutor(): LiveArbitrageExecutor {
+    return this.liveExecutor;
   }
 
   /**
@@ -503,11 +516,27 @@ export class AutonomousOrganismKernel {
     let actualYieldStroops = 0;
     let computeCost = 10_000;
     let executionSuccess = true;
+    let liveExecutionResult: LiveExecutionResult | undefined;
 
     try {
       if (plan.selectedSector === "ARBITRAGE") {
-        const dispatch = await this.hustle.dispatchFleetSwarm({ liveMode: true });
-        actualYieldStroops = dispatch.cycleEarnedStroops;
+        if (this.liveExecutor.isEnabled()) {
+          const liveTrade = await this.liveExecutor.executeAtomicMicroArbitrage();
+          liveExecutionResult = liveTrade;
+          if (liveTrade.executed && liveTrade.status === "PROFIT_SETTLED") {
+            actualYieldStroops = liveTrade.netProfitStroops;
+            executionSuccess = true;
+          } else {
+            actualYieldStroops = 0;
+            executionSuccess =
+              liveTrade.status === "NO_PROFITABLE_PATH" ||
+              liveTrade.status === "SKIPPED_BELOW_RESERVE" ||
+              liveTrade.status === "CIRCUIT_BREAKER_ACTIVE";
+          }
+        } else {
+          const dispatch = await this.hustle.dispatchFleetSwarm({ liveMode: true });
+          actualYieldStroops = dispatch.cycleEarnedStroops;
+        }
       } else if (plan.selectedSector === "X402_DATA") {
         actualYieldStroops = 1_000_000; // 0.10 XLM standard API fee
       } else {
@@ -558,6 +587,7 @@ export class AutonomousOrganismKernel {
       criticVerdict: evaluation.verdict,
       criticLesson: evaluation.diagnosticLesson,
       updatedStrategyWeights: this.memory.getWorldModel().strategyWeights,
+      liveExecution: liveExecutionResult,
     };
   }
 

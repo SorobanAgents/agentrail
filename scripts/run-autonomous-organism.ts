@@ -15,18 +15,26 @@ import { AutonomousOrganismKernel, OrganismCycleReport } from "../src/lib/agent-
 const AGENT_ADDRESS = "GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY";
 
 async function main() {
+  const isContinuous = process.argv.includes("--continuous");
+  const isLiveExecution = process.argv.includes("--live-execution");
+
   console.log("================================================================================");
   console.log("🧬 AGENTRAIL: SOVEREIGN AUTONOMOUS ORGANISM DAEMON (AIMA KERNEL)");
   console.log(`   Commander Address: ${AGENT_ADDRESS}`);
+  console.log(`   Execution Mode:    ${isLiveExecution ? "🔥 LIVE ON-CHAIN ATOMIC ARBITRAGE (MAINNET)" : "👁️  SCOUT READ-ONLY MODE"}`);
   console.log("   Architecture:      Russell & Norvig Closed-Loop Learning Agent");
   console.log("   Sensors:           Stellar Horizon RPC + Real DOM Perception");
-  console.log("   Actuators:         SEP-50 / x402 / DEX Arbitrage Execution");
+  console.log("   Actuators:         SEP-50 / x402 / DEX PathPaymentStrictSend");
   console.log("   Cognitive Engine:  Episodic Memory + Goal Planner + Critic Reinforcement");
   console.log("================================================================================\n");
 
-  const organism = new AutonomousOrganismKernel(AGENT_ADDRESS);
+  const organism = new AutonomousOrganismKernel(AGENT_ADDRESS, undefined, {
+    enabled: isLiveExecution,
+    maxMicroTradeXlm: 0.20,
+    minReserveXlm: 1.50,
+    minNetProfitBps: 5,
+  });
 
-  const isContinuous = process.argv.includes("--continuous");
   const targetCycles = isContinuous ? Infinity : 3;
 
   let cycle = 0;
@@ -44,6 +52,20 @@ async function main() {
     console.log(`   • Layer 0 Reflex Active: ${report.layer0ReflexActive ? "🚨 YES (Brooks Subsumption Triggered)" : "NO (Deliberative Mode)"}`);
     console.log(`   • Strategy Chosen:       ${report.chosenSector} (Utility: ${report.utilityScore} | Exploratory: ${report.isExploratory ? "🔬 YES (Sutton ε-Greedy)" : "NO (Exploitation)"})`);
     console.log(`   • Yield Harvested:       ${(report.earnedStroopsThisCycle / 10_000_000).toFixed(4)} XLM`);
+
+    if (report.liveExecution) {
+      if (report.liveExecution.executed) {
+        console.log(`   ⚡ LIVE ON-CHAIN ARBITRAGE EXECUTED & SETTLED:`);
+        console.log(`      • Tx Hash:            https://stellar.expert/explorer/public/tx/${report.liveExecution.txHash}`);
+        console.log(`      • Ledger:             ${report.liveExecution.ledger}`);
+        console.log(`      • Sent / Received:    ${report.liveExecution.sendAmountXlm} XLM / ${report.liveExecution.receivedAmountXlm} XLM`);
+        console.log(`      • Net Settled Profit: +${report.liveExecution.netProfitXlm} XLM (+${report.liveExecution.netProfitStroops} stroops)`);
+      } else {
+        console.log(`   🛡️  Live Execution Status: ${report.liveExecution.status}`);
+        console.log(`      • Reason:             ${report.liveExecution.reason || "Zero loss safeguard active"}`);
+      }
+    }
+
     console.log(`   • Critic Verdict:        ${report.criticVerdict}`);
     console.log(`   • Critic Lesson:         ${report.criticLesson}`);
     console.log(`   • Adapted Policy Weights:`);
@@ -64,7 +86,11 @@ async function main() {
 
   if (isContinuous) {
     organism.startAutonomousDaemon(15000, (report) => {
-      console.log(`[DAEMON HEARTBEAT] Cycle #${report.cycleNumber} | Sector: ${report.chosenSector} | Balance: ${report.liveBalanceXlm} XLM | Verdict: ${report.criticVerdict}`);
+      const stats = organism.getLiveExecutor().getStats();
+      const liveInfo = stats.enabled
+        ? ` | Live Trades: ${stats.totalTradesProfitable}/${stats.totalTradesExecuted} (Profit: +${stats.cumulativeNetProfitXlm} XLM)`
+        : "";
+      console.log(`[DAEMON HEARTBEAT] Cycle #${report.cycleNumber} | Sector: ${report.chosenSector} | Balance: ${report.liveBalanceXlm} XLM | Verdict: ${report.criticVerdict}${liveInfo}`);
     });
   } else {
     for (let i = 1; i < targetCycles; i++) {

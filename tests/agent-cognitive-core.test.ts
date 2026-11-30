@@ -211,6 +211,18 @@ describe("AgentRail Cognitive Core - Russell & Norvig Closed-Loop Architecture",
       expect(report.chosenSector).toBe("X402_DATA");
       expect(report.isExploratory).toBe(false);
     });
+
+    it("integrates LiveArbitrageExecutor and exposes live executor status", () => {
+      const organism = new AutonomousOrganismKernel(testAgent, tempMemoryFile, {
+        enabled: true,
+        maxMicroTradeXlm: 0.20,
+        minReserveXlm: 1.50,
+      });
+
+      const executor = organism.getLiveExecutor();
+      expect(executor).toBeDefined();
+      expect(typeof executor.isEnabled).toBe("function");
+    });
   });
 
   describe("Scientific Resilience Utilities (Backoff & Async Persistence)", () => {
