@@ -10,9 +10,6 @@ import { createAuditTrailProvider, AUDIT_TRAIL_MAINNET_URL } from "../src/lib/au
 import { verifyAndDeductSpend } from "../src/lib/scoped-allowance.js";
 import { ScopedAllowance } from "../src/types.js";
 
-// Nirium's verified Mainnet Vault contract from docs/FOR-REVIEWERS.md
-export const NIRIUM_MAINNET_VAULT_CONTRACT_ID = "CAMDXG6L4LXLXXV675KZSHM3BMSETZ4NVMC7JYIQCZ2JTG54OMSK57MH";
-
 async function main() {
   console.log("═══════════════════════════════════════════════════════════════════════════");
   console.log("🚀 AGENTRAIL + NIRIUM: MAINNET PIPELINE SPEND & RECEIPT ANCHOR (#71)");
@@ -129,7 +126,6 @@ async function main() {
     agentKeypair: agent,
     destinationAddress: destination,
     amountStroops,
-    contractId: NIRIUM_MAINNET_VAULT_CONTRACT_ID,
     allowanceId,
     network: "public",
     skipTreasury: true,

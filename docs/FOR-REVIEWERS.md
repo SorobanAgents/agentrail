@@ -20,6 +20,7 @@ Or view it directly from Pinata IPFS Gateway:
 - **What you will see:** A cryptographically signed audit receipt anchored on `stellar:pubnet` by node `audit-external`.
 - **Signed By:** `GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY`
 - **Matching On-Chain Tx:** [`1afd4afb9df3857466f70c09b8b5cabc514ac69c9aa1df316cf2168c5c72dcbb`](https://stellar.expert/explorer/public/tx/1afd4afb9df3857466f70c09b8b5cabc514ac69c9aa1df316cf2168c5c72dcbb) on Stellar Public Mainnet (Protocol 30).
+- **Linked Correction Receipt:** [`QmSKQP8gHc7yQNs1dqhS8dTWYBj5MpF7V5NMkFKxeZ3mEe`](https://nirium.xyz/verify?cid=QmSKQP8gHc7yQNs1dqhS8dTWYBj5MpF7V5NMkFKxeZ3mEe) (Standard Nirium receipt correction signed by the identical keypair, documenting direct account-to-account spend).
 
 ---
 

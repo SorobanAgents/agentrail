@@ -48,7 +48,7 @@ export async function executeOnChainPipelineSpend(
 ): Promise<PipelineSpendResult> {
   const isPublic = params.network === "public";
   const treasuryAddress = params.treasuryAddress ?? DEFAULT_TREASURY_ADDRESS;
-  const contractId = params.contractId ?? DEFAULT_CONTRACT_ID;
+  const contractId = params.contractId ?? (isPublic ? undefined : DEFAULT_CONTRACT_ID);
   const allowanceId = params.allowanceId ?? `alw_pipeline_${Date.now()}`;
   const skipTreasury = params.skipTreasury ?? false;
   const feeBps = skipTreasury ? 0 : (params.feeBps ?? 20); // 20 bps = 0.20%

@@ -28,7 +28,7 @@ const unixSeconds = z.number().int().nonnegative();
 export const SpendReceiptSchema = z.object({
   kind: z.literal("spend"),
   version: z.literal(RECEIPT_VERSION),
-  contractId: z.string().regex(STELLAR_CONTRACT, "must be a C... contract id"),
+  contractId: z.string().regex(STELLAR_CONTRACT, "must be a C... contract id").optional(),
   allowanceId: z.string().min(1).max(128),
   agentPublicKey: z.string().regex(STELLAR_ACCOUNT, "must be a G... account"),
   destination: accountOrContract,
@@ -55,7 +55,7 @@ export type TaskProofReceipt = z.infer<typeof TaskProofReceiptSchema>;
 export type Receipt = SpendReceipt | TaskProofReceipt;
 
 const SpendExtrasSchema = z.object({
-  contractId: z.string(),
+  contractId: z.string().regex(STELLAR_CONTRACT, "must be a C... contract id").optional(),
   txHash: z.string().optional(),
 });
 
@@ -66,16 +66,16 @@ const SpendExtrasSchema = z.object({
 export function buildSpendReceipt(
   request: SpendRequest,
   result: SpendResult,
-  extras: { contractId: string; txHash?: string }
+  extras?: { contractId?: string; txHash?: string }
 ): SpendReceipt {
   if (!result.ok) {
     throw new Error(`Cannot build a receipt for a rejected spend (${result.code})`);
   }
-  const { contractId, txHash } = SpendExtrasSchema.parse(extras);
+  const { contractId, txHash } = SpendExtrasSchema.parse(extras ?? {});
   return SpendReceiptSchema.parse({
     kind: "spend",
     version: RECEIPT_VERSION,
-    contractId,
+    ...(contractId !== undefined ? { contractId } : {}),
     allowanceId: request.allowanceId,
     agentPublicKey: request.agentPublicKey,
     destination: request.destination,

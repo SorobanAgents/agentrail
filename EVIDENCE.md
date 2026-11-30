@@ -29,10 +29,12 @@ Every item below links directly to its own independent on-chain or cryptographic
 | **Destination** | Stellar Public Mainnet | [`GBHRSZLBJNR32ERCZT6PE3HJVVQGXT5KWQXGL5SVEPJXUQUDXSDBCWVE`](https://stellar.expert/explorer/public/account/GBHRSZLBJNR32ERCZT6PE3HJVVQGXT5KWQXGL5SVEPJXUQUDXSDBCWVE) (LOBSTR Treasury) |
 
 | **Independent Proof** | Nirium Protocol | [`https://nirium.xyz/verify?cid=QmdJowsxyyDjv8UxwgceawgpZN4zsDUDaKeSiqDpQX3p8a`](https://nirium.xyz/verify?cid=QmdJowsxyyDjv8UxwgceawgpZN4zsDUDaKeSiqDpQX3p8a) |
+| **Correction Receipt** | Nirium Protocol | [`https://nirium.xyz/verify?cid=QmSKQP8gHc7yQNs1dqhS8dTWYBj5MpF7V5NMkFKxeZ3mEe`](https://nirium.xyz/verify?cid=QmSKQP8gHc7yQNs1dqhS8dTWYBj5MpF7V5NMkFKxeZ3mEe) |
+| **Correction Record** | File | [`receipts/correction-mainnet-spend-1afd4afb.json`](receipts/correction-mainnet-spend-1afd4afb.json) |
 | **Network Tag** | Nirium Audit Trail | `stellar:pubnet` (attested by node `audit-external` at 2026-11-24T03:26:38Z) |
 
 > [!NOTE]
-> **Execution Note:** In this mainnet settlement record, `ScopedAllowance` authorization enforcement ran off-chain via the agent policy engine prior to settlement. The on-chain transaction executes a native transfer where the destination account is AgentRail's own treasury.
+> **Execution Note & Receipt Correction:** In this mainnet settlement record, `ScopedAllowance` authorization enforcement ran off-chain via the agent policy engine prior to settlement. The on-chain transaction executes a native direct account-to-account transfer. Following Nirium Protocol receipt correction standards, Correction Receipt `QmSKQP8gHc7yQNs1dqhS8dTWYBj5MpF7V5NMkFKxeZ3mEe` was signed and anchored with the identical keypair to explicitly document that this direct spend did not touch an on-chain vault contract (dropping `contractId`).
 
 ### Recompute & Verify the Hash Locally (Zero-Trust Proof)
 Anyone can independently recompute the SHA-256 hash of the published unhashed record JSON and verify it matches the hash anchored on the Nirium node:

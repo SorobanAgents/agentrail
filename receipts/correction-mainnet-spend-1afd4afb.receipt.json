@@ -1,0 +1,10 @@
+{
+  "cid": "QmSKQP8gHc7yQNs1dqhS8dTWYBj5MpF7V5NMkFKxeZ3mEe",
+  "contentSha256": "5e55f3a6864f7ab03f464c2b19321b6cf0e53d4722d7d45d3679435c6333329a",
+  "originalCid": "QmdJowsxyyDjv8UxwgceawgpZN4zsDUDaKeSiqDpQX3p8a",
+  "originalSha256": "678cbfe9de0f304d028ca7a434a36fa95632e6f5fce08e96bad83a78fce3a615",
+  "txHash": "1afd4afb9df3857466f70c09b8b5cabc514ac69c9aa1df316cf2168c5c72dcbb",
+  "attestedBy": "GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY",
+  "anchoredAt": "2026-11-30T05:15:47.748Z",
+  "verifyUrl": "https://nirium.xyz/verify?cid=QmSKQP8gHc7yQNs1dqhS8dTWYBj5MpF7V5NMkFKxeZ3mEe"
+}
