@@ -30,6 +30,7 @@ const hustleEngine = new AgentHustlePipeline(RECIPIENT);
 const middleware = agentrailX402({
   priceStroops: 1000000, // 0.10 XLM (Real standard API micro-fee)
   recipient: RECIPIENT,
+  verifyOnChain: true, // Enforce real on-chain Stellar Horizon verification
   allowFreePaths: [
     "/health",
     "/",
