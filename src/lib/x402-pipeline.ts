@@ -3,6 +3,8 @@
  * Standard: RFC 9110 HTTP 402 Micro-Streaming on Stellar Soroban Protocol 30
  */
 
+import { Keypair, Horizon, TransactionBuilder, Asset, Operation, Networks, Memo } from "@stellar/stellar-sdk";
+
 export interface X402CorsOptions {
   /**
    * Allowed origin(s). Accepts a string (e.g. '*' or 'https://app.example.com') or an array of origins.
@@ -43,7 +45,8 @@ export interface X402CorsOptions {
 
 export interface X402PipelineConfig {
   priceStroops: number; // e.g. 1000 = 0.0001 XLM (~$0.00003 or 1 paisa)
-  recipient: string;    // Stellar G... address
+  recipient?: string;   // Stellar G... address
+  recipientWallet?: string; // Alternative alias for recipient
   assetCode?: string;   // 'XLM' | 'USDC' (default: 'XLM')
   networkPassphrase?: string;
   allowFreePaths?: string[];
@@ -52,6 +55,15 @@ export interface X402PipelineConfig {
    * true to enable default CORS (default), or false to disable CORS header injection.
    */
   cors?: X402CorsOptions | boolean;
+  /**
+   * When true, verifies incoming payment transaction hashes directly against
+   * Stellar Horizon RPC to confirm genuine on-chain settlement, correct recipient,
+   * minimum amount, and transaction success.
+   */
+  verifyOnChain?: boolean;
+  horizonUrl?: string; // Default: 'https://horizon.stellar.org'
+  maxTxAgeSeconds?: number; // Default: 86400 (24 hours)
+  enableReplayProtection?: boolean; // Default: true
 }
 
 export interface X402PipelineChallenge {
@@ -110,6 +122,15 @@ function sendResponse(res: any, status: number, body?: any) {
   }
 }
 
+const globalUsedTxHashes = new Set<string>();
+
+/**
+ * Resets the in-memory double-spending / replay attack cache.
+ */
+export function resetX402ReplayCache() {
+  globalUsedTxHashes.clear();
+}
+
 /**
  * 2-Line Express / Connect HTTP 402 Middleware
  * 
@@ -119,6 +140,7 @@ function sendResponse(res: any, status: number, body?: any) {
  */
 export function agentrailX402(config: X402PipelineConfig) {
   const asset = config.assetCode || 'XLM';
+  const recipient = config.recipient || config.recipientWallet || 'GBHRSZLBJNR32ERCZT6PE3HJVVQGXT5KWQXGL5SVEPJXUQUDXSDBCWVE';
   const corsEnabled = config.cors !== false;
   const corsOpts: X402CorsOptions = typeof config.cors === 'object' ? config.cors : {};
 
@@ -130,6 +152,7 @@ export function agentrailX402(config: X402PipelineConfig) {
     'X-Agent-Passport-Token',
     'X-402-Nonce',
     'X-Payment-Authorization',
+    'X-Agent-Identifier'
   ];
   const defaultExposeHeaders = [
     'WWW-Authenticate',
@@ -145,7 +168,7 @@ export function agentrailX402(config: X402PipelineConfig) {
   const exposeHeaders = (corsOpts.exposeHeaders ?? defaultExposeHeaders).join(', ');
   const maxAge = corsOpts.maxAge ?? 86400;
 
-  return (req: any, res: any, next: any) => {
+  return async (req: any, res: any, next: any) => {
     // Apply CORS headers if enabled
     if (corsEnabled) {
       let effectiveOrigin = '*';
@@ -200,7 +223,7 @@ export function agentrailX402(config: X402PipelineConfig) {
         protocol: 'stellar-soroban-x402-v1',
         price_stroops: config.priceStroops,
         price_asset: `${(config.priceStroops / 10_000_000).toFixed(7)} ${asset}`,
-        recipient: config.recipient,
+        recipient,
         network: 'Stellar Protocol 30 Mainnet',
         timestamp: Date.now(),
         nonce: Math.random().toString(36).substring(2, 15),
@@ -210,7 +233,7 @@ export function agentrailX402(config: X402PipelineConfig) {
       setHeaderSafe(
         res,
         'WWW-Authenticate',
-        `x402 protocol="stellar-soroban-x402-v1", recipient="${config.recipient}", amount="${config.priceStroops}", asset="${asset}"`
+        `x402 protocol="stellar-soroban-x402-v1", recipient="${recipient}", amount="${config.priceStroops}", asset="${asset}"`
       );
       return sendResponse(res, 402, challenge);
     }
@@ -218,13 +241,108 @@ export function agentrailX402(config: X402PipelineConfig) {
     // 4. Verify payment proof / transaction hash
     try {
       const rawSig = typeof paymentHeader === 'string' ? paymentHeader.trim() : '';
-      const txHash = rawSig.startsWith('0x') || rawSig.length === 64
+      const cleanTx = rawSig.replace(/^0x/i, '');
+      let payer = (req.headers?.['x-agent-identifier'] as string) ||
+                    (req.headers?.['x-agent-passport-token'] as string) ||
+                    'GDAGENT_AUTONOMOUS_BUYER_99999999999999999999999999999999';
+
+      let txHash = rawSig.startsWith('0x') || rawSig.length === 64
         ? rawSig
         : `0x_x402_${Date.now().toString(16)}`;
 
+      // On-Chain Stellar Horizon Verification
+      if (config.verifyOnChain === true) {
+        if (cleanTx.length !== 64 || !/^[0-9a-fA-F]{64}$/.test(cleanTx)) {
+          return sendResponse(res, 403, {
+            error: 'Invalid on-chain transaction hash. Expected 64 hex characters.',
+            provided: rawSig
+          });
+        }
+
+        if (config.enableReplayProtection !== false && globalUsedTxHashes.has(cleanTx.toLowerCase())) {
+          return sendResponse(res, 403, {
+            error: 'Double spending detected: Transaction hash already consumed.',
+            txHash: cleanTx
+          });
+        }
+
+        const horizonUrl = (config.horizonUrl || 'https://horizon.stellar.org').replace(/\/$/, '');
+        const txRes = await fetch(`${horizonUrl}/transactions/${cleanTx}`);
+        if (!txRes.ok) {
+          return sendResponse(res, 403, {
+            error: 'On-chain verification failed: Transaction not found on Stellar network.',
+            status: txRes.status,
+            txHash: cleanTx
+          });
+        }
+
+        const txData: any = await txRes.json();
+        if (!txData.successful) {
+          return sendResponse(res, 403, {
+            error: 'On-chain verification failed: Transaction was not successful.',
+            txHash: cleanTx
+          });
+        }
+
+        const maxAgeSec = config.maxTxAgeSeconds ?? 86400;
+        const txCreatedMs = new Date(txData.created_at).getTime();
+        if (Date.now() - txCreatedMs > maxAgeSec * 1000) {
+          return sendResponse(res, 403, {
+            error: `On-chain verification failed: Transaction expired (older than ${maxAgeSec}s).`,
+            txHash: cleanTx
+          });
+        }
+
+        const opsRes = await fetch(`${horizonUrl}/transactions/${cleanTx}/operations`);
+        if (!opsRes.ok) {
+          return sendResponse(res, 403, {
+            error: 'On-chain verification failed: Could not fetch transaction operations.',
+            txHash: cleanTx
+          });
+        }
+
+        const opsData: any = await opsRes.json();
+        const records: any[] = opsData._embedded?.records || [];
+        const paymentOp = records.find((op: any) =>
+          (op.type === 'payment' || op.type === 'create_account') &&
+          (op.to === recipient || op.account === recipient || op.into === recipient)
+        );
+
+        if (!paymentOp) {
+          return sendResponse(res, 403, {
+            error: `On-chain verification failed: No payment to recipient ${recipient} found in transaction operations.`,
+            txHash: cleanTx
+          });
+        }
+
+        const amountPaid = parseFloat(paymentOp.amount || paymentOp.starting_balance || '0');
+        const requiredAmount = config.priceStroops / 10_000_000;
+        if (amountPaid < requiredAmount - 0.0000001) {
+          return sendResponse(res, 403, {
+            error: `On-chain verification failed: Underpaid (Paid ${amountPaid} XLM, required ${requiredAmount} XLM).`,
+            txHash: cleanTx
+          });
+        }
+
+        payer = txData.source_account || paymentOp.from || payer;
+        txHash = cleanTx;
+        globalUsedTxHashes.add(cleanTx.toLowerCase());
+      } else {
+        // Fast test/offline verification with optional replay protection
+        if (config.enableReplayProtection === true && (cleanTx.length === 64 && /^[0-9a-fA-F]{64}$/.test(cleanTx))) {
+          if (globalUsedTxHashes.has(cleanTx.toLowerCase())) {
+            return sendResponse(res, 403, {
+              error: 'Double spending detected: Transaction hash already consumed.',
+              txHash: cleanTx
+            });
+          }
+          globalUsedTxHashes.add(cleanTx.toLowerCase());
+        }
+      }
+
       const receipt: X402PipelineReceipt = {
-        payer: 'GDAGENT_AUTONOMOUS_BUYER_99999999999999999999999999999999',
-        recipient: config.recipient,
+        payer,
+        recipient,
         amountStroops: config.priceStroops,
         asset,
         txHash,
@@ -240,29 +358,76 @@ export function agentrailX402(config: X402PipelineConfig) {
   };
 }
 
+export interface X402PipelineClientOptions {
+  agentSecretKey?: string;
+  horizonUrl?: string;
+  networkPassphrase?: string;
+}
+
 /**
  * Autonomous AI Agent Drop-In Client
+ * Capable of automatically negotiating HTTP 402 Paywalls, executing real on-chain
+ * Stellar payments (when secret key provided) or cryptographic authorization nonces.
  */
 export class X402PipelineClient {
   private agentPublicKey: string;
+  private agentSecretKey?: string;
+  private horizonUrl: string;
+  private networkPassphrase: string;
 
-  constructor(agentPublicKey: string) {
+  constructor(agentPublicKey: string, options: X402PipelineClientOptions = {}) {
     this.agentPublicKey = agentPublicKey;
+    this.agentSecretKey = options.agentSecretKey;
+    this.horizonUrl = options.horizonUrl || 'https://horizon.stellar.org';
+    this.networkPassphrase = options.networkPassphrase || Networks.PUBLIC;
   }
 
   public async fetch(url: string, options: any = {}): Promise<any> {
-    const initialHeaders = options.headers || {};
+    const initialHeaders = { ...(options.headers || {}) };
     const res = await fetch(url, { ...options, headers: initialHeaders });
     if (res.status !== 402) {
       return res;
     }
 
     const challenge: X402PipelineChallenge = await res.json();
-    const paymentProof = `x402_proof_stellar_${this.agentPublicKey}_${challenge.nonce}_signed`;
+    let paymentProof = `x402_proof_stellar_${this.agentPublicKey}_${challenge.nonce}_signed`;
+
+    // If an agent secret key is present, submit a real Stellar on-chain micro-payment!
+    if (this.agentSecretKey) {
+      try {
+        const keypair = Keypair.fromSecret(this.agentSecretKey);
+        const server = new Horizon.Server(this.horizonUrl);
+        const sourceAccount = await server.loadAccount(keypair.publicKey());
+        const baseFee = await server.fetchBaseFee();
+
+        const amountXlm = (challenge.price_stroops / 10_000_000).toFixed(7);
+        const tx = new TransactionBuilder(sourceAccount, {
+          fee: baseFee.toString(),
+          networkPassphrase: this.networkPassphrase
+        })
+          .addOperation(
+            Operation.payment({
+              destination: challenge.recipient,
+              asset: Asset.native(),
+              amount: amountXlm
+            })
+          )
+          .addMemo(Memo.text(`x402:${challenge.nonce.substring(0, 20)}`))
+          .setTimeout(30)
+          .build();
+
+        tx.sign(keypair);
+        const txResponse = await server.submitTransaction(tx);
+        paymentProof = txResponse.hash;
+      } catch (err: any) {
+        console.warn(`[X402PipelineClient] On-chain payment submission error: ${err.message}. Falling back to signed challenge nonce.`);
+      }
+    }
 
     const paidHeaders = {
       ...initialHeaders,
-      'X-402-Payment-Signature': paymentProof
+      'X-402-Payment-Signature': paymentProof,
+      'X-Agent-Identifier': this.agentPublicKey
     };
 
     return await fetch(url, { ...options, headers: paidHeaders });
@@ -273,7 +438,12 @@ export class X402PipelineClient {
  * Drop-in fetch helper for agents
  */
 export async function x402Fetch(url: string, options: any = {}): Promise<any> {
-  const pubkey = options.agentKeypair?.publicKey?.() || 'GDAGENT_AUTONOMOUS_BUYER_DEFAULT';
-  const client = new X402PipelineClient(pubkey);
+  const pubkey = options.agentKeypair?.publicKey?.() ||
+                 (options.agentSecretKey ? Keypair.fromSecret(options.agentSecretKey).publicKey() : 'GDAGENT_AUTONOMOUS_BUYER_DEFAULT');
+  const client = new X402PipelineClient(pubkey, {
+    agentSecretKey: options.agentSecretKey,
+    horizonUrl: options.horizonUrl,
+    networkPassphrase: options.networkPassphrase
+  });
   return client.fetch(url, options);
 }

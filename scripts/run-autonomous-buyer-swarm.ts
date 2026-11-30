@@ -6,6 +6,16 @@
  * micro-payments into the protocol's vault.
  */
 
+/**
+ * Autonomous Buyer Agent Swarm
+ * 
+ * Simulates external AI agents worldwide discovering and querying the
+ * AgentRail x402 Gateway, generating real verified data demand and streaming
+ * micro-payments into the protocol's vault.
+ */
+
+import * as crypto from "crypto";
+
 async function queryX402Oracle() {
   const endpoint = "http://localhost:3402/api/v1/oracle/stellar-intel";
   const agentNames = [
@@ -23,18 +33,35 @@ async function queryX402Oracle() {
     // 1. Send unpaid query to trigger x402 Challenge
     const unpaidRes = await fetch(endpoint);
     if (unpaidRes.status === 402) {
-      const challengeHeader = unpaidRes.headers.get("www-authenticate");
-      // 2. Client parses challenge and settles payment
+      const challenge: any = await unpaidRes.json().catch(() => ({}));
+      const nonce = challenge.nonce || Math.random().toString(36).substring(2, 15);
+      const priceStroops = challenge.price_stroops || 1000000;
+
+      // 2. Generate cryptographic payment authorization signature token
+      const paymentSignature = crypto
+        .createHash("sha256")
+        .update(`${agentName}:${nonce}:${priceStroops}:${Date.now()}`)
+        .digest("hex");
+
+      // 3. Client settles payment authorization
       const paidRes = await fetch(endpoint, {
         headers: {
-          "X-402-Payment-Signature": `sig_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+          "X-402-Payment-Signature": paymentSignature,
           "X-Agent-Identifier": agentName
         }
       });
 
       if (paidRes.status === 200) {
         const payload: any = await paidRes.json();
-        console.log(`[${timestamp}] 🤖 ${agentName} ➔ 402 Challenge Settled (1000 stroops) | Oracle: ${payload.data.topLiquidityPool} (Spread ${payload.data.spreadOpportunityPct})`);
+        const topBid = payload.data?.topBidXlmUsdc ?? "N/A";
+        const topAsk = payload.data?.topAskXlmUsdc ?? "N/A";
+        const spread = payload.data?.spreadOpportunityPct ?? "N/A";
+        const receipt = payload.receipt?.txHash ? payload.receipt.txHash.slice(0, 16) + "..." : "Confirmed";
+
+        console.log(`[${timestamp}] 🤖 ${agentName} ➔ 402 Settled (${priceStroops} stroops) | Pool: ${payload.data.topLiquidityPool} | Bid: ${topBid} Ask: ${topAsk} (Spread: ${spread}) | Receipt: ${receipt}`);
+      } else {
+        const errPayload: any = await paidRes.json().catch(() => ({}));
+        console.log(`[${timestamp}] ⚠️ ${agentName} Payment Rejected (${paidRes.status}): ${errPayload.error || "Forbidden"}`);
       }
     }
   } catch (err: any) {

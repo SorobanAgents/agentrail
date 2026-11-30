@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { agentrailX402, X402PipelineConfig } from "../src/lib/x402-pipeline.js";
+import { agentrailX402, X402PipelineConfig, resetX402ReplayCache } from "../src/lib/x402-pipeline.js";
 
 function createMockHttp() {
   const headers: Record<string, string> = {};
@@ -182,5 +182,42 @@ describe("agentrailX402 - Configurable CORS & Pre-Flight OPTIONS Middleware (#10
     expect(headers["access-control-expose-headers"]).toContain("X-402-Payment-Receipt");
     expect(req.x402Receipt).toBeDefined();
     expect(req.x402Receipt.amountStroops).toBe(1000);
+  });
+
+  it("should prevent double-spending when replay protection is enabled", async () => {
+    resetX402ReplayCache();
+    const middleware = agentrailX402({
+      ...defaultConfig,
+      enableReplayProtection: true,
+    });
+
+    const txHash = "e".repeat(64);
+    const first = createMockHttp();
+    first.req.headers["x-402-payment-signature"] = txHash;
+    await middleware(first.req, first.res, first.next);
+    expect(first.next).toHaveBeenCalledOnce();
+
+    // Second call with same hash must be rejected with 403
+    const replay = createMockHttp();
+    replay.req.headers["x-402-payment-signature"] = txHash;
+    await middleware(replay.req, replay.res, replay.next);
+    expect(replay.next).not.toHaveBeenCalled();
+    expect(replay.res.statusCode).toBe(403);
+    expect(replay.res.body?.error).toContain("Double spending detected");
+  });
+
+  it("should reject non-hex or malformed transaction hashes when verifyOnChain is requested", async () => {
+    const middleware = agentrailX402({
+      ...defaultConfig,
+      verifyOnChain: true,
+    });
+
+    const { req, res, next } = createMockHttp();
+    req.headers["x-402-payment-signature"] = "invalid_hash_string";
+    await middleware(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(403);
+    expect(res.body?.error).toContain("Invalid on-chain transaction hash");
   });
 });
