@@ -30,6 +30,7 @@ AgentRail's autonomous agent spend settlement and receipt attestation are live o
 | Item | Network / Value | Independent Verification Link |
 | :--- | :--- | :--- |
 | **Agent Keypair** | Stellar Public Mainnet | [`GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY`](https://stellar.expert/explorer/public/account/GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY) |
+| **x402 Mainnet Payment Verification Tx** | Stellar Public Mainnet | [`501219e2ed27683032d608ad375e537bf9e682bc1a28f1fbe7ae6f6488b0bcd9`](https://stellar.expert/explorer/public/tx/501219e2ed27683032d608ad375e537bf9e682bc1a28f1fbe7ae6f6488b0bcd9) (Ledger #65755025) |
 | **Mainnet Settlement Tx** | Stellar Public Mainnet | [`1afd4afb9df3857466f70c09b8b5cabc514ac69c9aa1df316cf2168c5c72dcbb`](https://stellar.expert/explorer/public/tx/1afd4afb9df3857466f70c09b8b5cabc514ac69c9aa1df316cf2168c5c72dcbb) |
 | **SEP-50 & Oracle Attestation Tx** | Stellar Public Mainnet | [`288f54bc6a2801c9357e0e21138420bdadedfcff76573c4e1c960c777c102f6a`](https://stellar.expert/explorer/public/tx/288f54bc6a2801c9357e0e21138420bdadedfcff76573c4e1c960c777c102f6a) |
 | **ARBADGE Mainnet SAC Deployment** | Stellar Public Mainnet | [`38c160ebad0871362876930a04d11798891eb583780efee9bb791c9f4ddfd498`](https://stellar.expert/explorer/public/tx/38c160ebad0871362876930a04d11798891eb583780efee9bb791c9f4ddfd498) |
@@ -112,6 +113,9 @@ sequenceDiagram
 - **⚡ Sub-Cent Real-Time Streaming:** Sub-second payment calculations for pay-as-you-prompt inference fees in native Circle USDC on Stellar.
 - **🛡️ Proof-of-Task Escrow:** Decentralized SHA-256 output verification ensuring funds are only released when verifiable outputs are delivered.
 - **🔄 Autonomous State TTL Keeper:** Continuous Soroban ledger monitoring and automated rent extension preventing state archival freeze.
+- **🧬 Autonomous Cognitive Organism (AIMA Kernel):** Full Russell & Norvig closed-loop learning agent with episodic memory (`.agent_memory.json`), Sutton's $\epsilon$-greedy policy reinforcement, and Rodney Brooks' Layer 0 subsumption survival reflex.
+- **💎 Zero-Loss Atomic Micro-Arbitrage:** Circular `PathPaymentStrictSend` execution on Stellar Protocol 30 with strict `destMin` ledger protection — ensuring 0 principal loss on market slippage.
+- **🌐 RFC 9110 HTTP 402 Stellar Gateway:** Production-grade 2-line middleware providing pay-per-query data monetization with real on-chain Horizon RPC settlement verification and double-spending replay defense.
 
 ---
 
