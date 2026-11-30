@@ -27,6 +27,8 @@
     "pipeline:settle:mainnet": "tsx scripts/pipeline-settle-mainnet.ts",
     "verify:master": "npx tsx scripts/verify-unified-master-pipeline-mainnet.ts",
     "start:24-7": "npx tsx scripts/run-24-7-autonomous-fleet.ts --continuous",
+    "organism:start": "npx tsx scripts/run-autonomous-organism.ts",
+    "organism:24-7": "npx tsx scripts/run-autonomous-organism.ts --continuous",
     "security:check": "node scripts/security-audit.mjs"
   },
   "keywords": [

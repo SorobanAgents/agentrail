@@ -27,6 +27,7 @@ export * from "./lib/agentsurfer-pipeline.js";
 export * from "./lib/agentcredit-pipeline.js";
 export * from "./lib/agentdepin-pipeline.js";
 export * from "./lib/agentcloak-pipeline.js";
+export * from "./lib/agent-cognitive-core.js";
 export * from "./plugins/elizaos-plugin.js";
 export * from "./sdk/agent-client.js";
 export * from "./cli/sandbox.js";

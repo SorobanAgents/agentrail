@@ -12,3 +12,5 @@ coverage/
 .*.key.json
 contracts/**/target/
 target/
+.agent_memory.json
+.*_memory*.json
