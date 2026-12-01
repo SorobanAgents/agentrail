@@ -57,6 +57,7 @@ export class LiveArbitrageExecutor {
   private lastFailureTime: number = 0;
   private totalTradesExecuted: number = 0;
   private totalTradesProfitable: number = 0;
+  private totalReverted: number = 0;
   private cumulativeNetProfitStroops: number = 0;
 
   constructor(customConfig: Partial<LiveExecutionConfig> = {}) {
@@ -66,7 +67,7 @@ export class LiveArbitrageExecutor {
       networkPassphrase: customConfig.networkPassphrase || Networks.PUBLIC,
       maxMicroTradeXlm: customConfig.maxMicroTradeXlm ?? 0.2,
       minReserveXlm: customConfig.minReserveXlm ?? 1.5,
-      minNetProfitBps: customConfig.minNetProfitBps ?? 1,
+      minNetProfitBps: customConfig.minNetProfitBps ?? 3,
       maxConsecutiveFailures: customConfig.maxConsecutiveFailures ?? 3,
       cooldownAfterFailureMs: customConfig.cooldownAfterFailureMs ?? 60000,
       ...customConfig,
@@ -315,13 +316,20 @@ export class LiveArbitrageExecutor {
         err?.response?.data?.extras?.result_codes?.operations?.includes("op_under_dest_min") ||
         err?.message?.includes("op_under_dest_min");
 
+      if (isUnderDestMin) {
+        this.totalTradesExecuted += 1;
+        this.totalReverted += 1;
+        // Stellar deducts base tx fee (100 stroops) on failed ledger inclusion
+        this.cumulativeNetProfitStroops -= 100;
+      }
+
       return {
         executed: false,
         sendAmountXlm: this.config.maxMicroTradeXlm.toFixed(7),
-        netProfitStroops: 0,
+        netProfitStroops: isUnderDestMin ? -100 : 0,
         status: isUnderDestMin ? "REVERTED_UNDER_DEST_MIN" : "NO_PROFITABLE_PATH",
         reason: isUnderDestMin
-          ? "ATOMIC REVERSION: Price moved before ledger inclusion. 100% principal protected."
+          ? "ATOMIC REVERSION: Price moved before ledger inclusion. Principal 100% protected (-100 stroops base fee)."
           : `Execution halted: ${err.message}`,
         timestamp: Date.now(),
       };
@@ -333,6 +341,7 @@ export class LiveArbitrageExecutor {
       enabled: this.isEnabled(),
       totalTradesExecuted: this.totalTradesExecuted,
       totalTradesProfitable: this.totalTradesProfitable,
+      totalReverted: this.totalReverted,
       cumulativeNetProfitXlm: (this.cumulativeNetProfitStroops / 10_000_000).toFixed(7),
       consecutiveFailures: this.consecutiveFailures,
       isCircuitBreakerActive: this.isCircuitBreakerActive(),

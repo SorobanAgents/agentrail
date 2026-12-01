@@ -11,6 +11,7 @@ Every item below links directly to its own independent on-chain or cryptographic
 | Evidence Item | Network | Value & Explorer Proof |
 | :--- | :--- | :--- |
 | **Agent Keypair** | Stellar Public Mainnet | [`GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY`](https://stellar.expert/explorer/public/account/GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY) |
+| **Live Atomic Circular Arbitrage Tx** | Stellar Public Mainnet | [`9db7bfb9cb099faa781c3ef1fcb785c7414d35a6b4172c198d26a65b7a31e411`](https://stellar.expert/explorer/public/tx/9db7bfb9cb099faa781c3ef1fcb785c7414d35a6b4172c198d26a65b7a31e411) (`0.2000000` $\to$ `0.2000300 XLM`, 4-hop DEX PathPaymentStrictSend) |
 | **x402 Live On-Chain Settlement** | Stellar Public Mainnet | [`501219e2ed27683032d608ad375e537bf9e682bc1a28f1fbe7ae6f6488b0bcd9`](https://stellar.expert/explorer/public/tx/501219e2ed27683032d608ad375e537bf9e682bc1a28f1fbe7ae6f6488b0bcd9) (Ledger #65755025 - Verified 0.10 XLM x402 Unlock) |
 | **Settlement Tx** | Stellar Public Mainnet | [`1afd4afb9df3857466f70c09b8b5cabc514ac69c9aa1df316cf2168c5c72dcbb`](https://stellar.expert/explorer/public/tx/1afd4afb9df3857466f70c09b8b5cabc514ac69c9aa1df316cf2168c5c72dcbb) |
 | **Conditional Escrow Tx** | Stellar Public Mainnet | [`3ebe9557e836fcfeeeb3e8d4f35d677474aa0bcd82aea9709ea5f1878ffeda81`](https://stellar.expert/explorer/public/tx/3ebe9557e836fcfeeeb3e8d4f35d677474aa0bcd82aea9709ea5f1878ffeda81) |

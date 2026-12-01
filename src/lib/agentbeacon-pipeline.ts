@@ -51,7 +51,7 @@ export class AgentBeaconPipeline {
   constructor(
     masterPublicKey: string = "GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY",
     frequencyHz: FrequencyHarmonic = 528,
-    gatewayUrl: string = "https://sum-website-anti-following.trycloudflare.com"
+    gatewayUrl: string = process.env.AGENTRAIL_GATEWAY_URL || "http://localhost:3402"
   ) {
     this.masterPublicKey = masterPublicKey;
     this.frequencyHz = frequencyHz;

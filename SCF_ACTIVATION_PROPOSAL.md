@@ -109,7 +109,7 @@ AgentRail is **NOT** a theoretical concept. Prior to requesting grant funding, w
 ### Milestone 2: AI Agent Framework Adapters & Developer Onboarding (Month 2 — $7,500)
 - **Status:** In Progress
 - **Deliverables:**
-  1. **Official npm SDK Package:** Publish `@soroban-agents/agentrail` to npm with full TypeScript definitions, ESM/CJS dual-build, and zero-config RPC clients.
+  1. **Official npm SDK Package:** Publish `@sparkysolutions/agentrail` to npm with full TypeScript definitions, ESM/CJS dual-build, and zero-config RPC clients.
   2. **ElizaOS & LangChain Plugin Adapters:** Ready-to-use tool definitions allowing AI agent developers to plug Stellar micro-payments into ElizaOS or LangChain agents with 3 lines of code.
   3. **Automated Soroban TTL Keeper Daemon:** A lightweight background worker utility that monitors active agent allowances and automatically triggers ledger rent bumping.
   4. **SEP-10 Session Authentication Guide:** Reference implementation showing how web services can verify agent identity and allowance proofs via Stellar SEP-10.

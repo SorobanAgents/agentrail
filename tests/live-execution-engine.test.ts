@@ -119,4 +119,46 @@ describe("LiveArbitrageExecutor - Zero-Loss Atomic Micro-Arbitrage Engine", () =
     expect(result.status).toBe("SKIPPED_BELOW_RESERVE");
     expect(result.reason).toContain("below safe operational cushion");
   });
+
+  it("tracks totalReverted and fee cost accurately on op_under_dest_min reversion", async () => {
+    const executor = new LiveArbitrageExecutor({
+      enabled: true,
+      agentSecretKey: dummyKeypair.secret(),
+      minReserveXlm: 1.5,
+      maxMicroTradeXlm: 0.2,
+      minNetProfitBps: 5,
+    });
+
+    (executor as any).server.loadAccount = async () => ({
+      accountId: () => dummyKeypair.publicKey(),
+      sequenceNumber: () => "100",
+      incrementSequenceNumber: () => {},
+      balances: [{ asset_type: "native", balance: "5.0000000" }],
+    });
+    (executor as any).server.strictSendPaths = (_asset: any, amount: string) => ({
+      call: async () => ({
+        records: [{
+          destination_amount: amount === "0.2000000" ? "0.0250000" : "0.2005000",
+          path: [],
+        }],
+      }),
+    });
+    (executor as any).server.fetchBaseFee = async () => 100;
+    (executor as any).server.submitTransaction = async () => {
+      const err: any = new Error("Transaction failed");
+      err.response = { data: { extras: { result_codes: { operations: ["op_under_dest_min"] } } } };
+      throw err;
+    };
+
+    const result = await executor.executeAtomicMicroArbitrage();
+    expect(result.executed).toBe(false);
+    expect(result.status).toBe("REVERTED_UNDER_DEST_MIN");
+    expect(result.netProfitStroops).toBe(-100);
+
+    const stats = executor.getStats();
+    expect(stats.totalTradesExecuted).toBe(1);
+    expect(stats.totalTradesProfitable).toBe(0);
+    expect(stats.totalReverted).toBe(1);
+    expect(stats.cumulativeNetProfitXlm).toBe("-0.0000100");
+  });
 });

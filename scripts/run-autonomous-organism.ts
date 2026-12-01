@@ -32,7 +32,7 @@ async function main() {
     enabled: isLiveExecution,
     maxMicroTradeXlm: 0.20,
     minReserveXlm: 1.50,
-    minNetProfitBps: 1, // Ultra-sensitive: 1 bps (0.01% hurdle)
+    minNetProfitBps: 5, // Safe fee-covering hurdle: 5 bps (+1000 stroops gross / +900 stroops net after fee)
   });
 
   const targetCycles = isContinuous ? Infinity : 3;
@@ -88,9 +88,12 @@ async function main() {
     organism.startAutonomousDaemon(15000, (report) => {
       const stats = organism.getLiveExecutor().getStats();
       const liveInfo = stats.enabled
-        ? ` | Live Trades: ${stats.totalTradesProfitable}/${stats.totalTradesExecuted} (Profit: +${stats.cumulativeNetProfitXlm} XLM)`
+        ? ` | Live Trades: ${stats.totalTradesProfitable}/${stats.totalTradesExecuted} (Net: ${stats.cumulativeNetProfitXlm} XLM)`
         : "";
       console.log(`[DAEMON HEARTBEAT] Cycle #${report.cycleNumber} | Sector: ${report.chosenSector} | Balance: ${report.liveBalanceXlm} XLM | Verdict: ${report.criticVerdict}${liveInfo}`);
+      if (report.liveExecution?.txHash) {
+        console.log(`   ⚡ ON-CHAIN SETTLED TX: https://stellar.expert/explorer/public/tx/${report.liveExecution.txHash} (Net: +${report.liveExecution.netProfitXlm} XLM)`);
+      }
     });
   } else {
     for (let i = 1; i < targetCycles; i++) {

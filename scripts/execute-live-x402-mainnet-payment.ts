@@ -13,11 +13,14 @@ import * as path from "path";
 const HORIZON_URL = "https://horizon.stellar.org";
 const server = new Horizon.Server(HORIZON_URL);
 
+const GATEWAY_URL = process.env.X402_GATEWAY_URL || "http://localhost:3402";
+const ENDPOINT = `${GATEWAY_URL.replace(/\/$/, "")}/api/v1/oracle/stellar-intel`;
+
 async function main() {
   console.log("================================================================================");
   console.log("🚀 AGENTRAIL: EXECUTING REAL ON-CHAIN MAINNET PAYMENT FOR x402 PAYWALL");
   console.log("   Network:  Stellar Protocol 30 Public Mainnet");
-  console.log("   Target:   https://brown-ads-stop.loca.lt/api/v1/oracle/stellar-intel");
+  console.log(`   Target:   ${ENDPOINT}`);
   console.log("================================================================================\n");
 
   // 1. Load Agent Keypair from .env.agent
@@ -71,9 +74,9 @@ async function main() {
   console.log(`   Ledger Number:  ${response.ledger}`);
   console.log(`   Explorer Link:  https://stellar.expert/explorer/public/tx/${response.hash}\n`);
 
-  // 5. Present Tx Hash to Public x402 Gateway
-  console.log(`4. Presenting On-Chain Tx Hash to Public x402 Gateway...`);
-  const publicUrl = "https://brown-ads-stop.loca.lt/api/v1/oracle/stellar-intel";
+  // 5. Present Tx Hash to x402 Gateway
+  console.log(`4. Presenting On-Chain Tx Hash to x402 Gateway...`);
+  const publicUrl = ENDPOINT;
 
   const fetchRes = await fetch(publicUrl, {
     headers: {

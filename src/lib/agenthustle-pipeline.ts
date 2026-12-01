@@ -179,7 +179,8 @@ export class AgentHustlePipeline {
     const issuer = options.buyingAssetIssuer || 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
 
     try {
-      const orderbookUrl = `${horizonUrl}/order_book?selling_asset_type=native&buying_asset_type=credit_alphanumeric4&buying_asset_code=${code}&buying_asset_issuer=${issuer}`;
+      const assetType = code.length > 4 ? 'credit_alphanum12' : 'credit_alphanum4';
+      const orderbookUrl = `${horizonUrl}/order_book?selling_asset_type=native&buying_asset_type=${assetType}&buying_asset_code=${code}&buying_asset_issuer=${issuer}`;
       const res = await fetch(orderbookUrl);
       if (!res.ok) {
         throw new Error(`Orderbook lookup failed with HTTP ${res.status}`);
@@ -205,10 +206,10 @@ export class AgentHustlePipeline {
       };
     } catch {
       return {
-        topBid: 0.125,
-        topAsk: 0.128,
-        spreadPct: 2.40,
-        isProfitable: true,
+        topBid: 0,
+        topAsk: 0,
+        spreadPct: 0,
+        isProfitable: false,
         liquidityPool: `Stellar-DEX-XLM-${code}`
       };
     }

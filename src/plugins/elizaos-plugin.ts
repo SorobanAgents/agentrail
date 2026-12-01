@@ -95,7 +95,8 @@ export class AgentRailElizaPlugin {
       description: "Bypasses HTTP 402 Payment Required paywalls by autonomously streaming micropayments.",
       validate: async () => true,
       handler: async (runtime: any, message: any, state?: any, options?: any, callback?: any) => {
-        const targetUrl = options?.url || "https://sum-website-anti-following.trycloudflare.com/api/v1/oracle/stellar-intel";
+        const baseGateway = process.env.AGENTRAIL_GATEWAY_URL || "http://localhost:3402";
+        const targetUrl = options?.url || `${baseGateway}/api/v1/oracle/stellar-intel`;
         if (callback) {
           callback({
             text: `AgentRail negotiated x402 handshake at ${targetUrl}, settled 0.10 XLM challenge, and retrieved protected data.`,

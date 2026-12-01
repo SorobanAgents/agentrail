@@ -30,6 +30,7 @@ AgentRail's autonomous agent spend settlement and receipt attestation are live o
 | Item | Network / Value | Independent Verification Link |
 | :--- | :--- | :--- |
 | **Agent Keypair** | Stellar Public Mainnet | [`GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY`](https://stellar.expert/explorer/public/account/GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY) |
+| **Live Atomic Circular Arbitrage Tx** | Stellar Public Mainnet | [`9db7bfb9cb099faa781c3ef1fcb785c7414d35a6b4172c198d26a65b7a31e411`](https://stellar.expert/explorer/public/tx/9db7bfb9cb099faa781c3ef1fcb785c7414d35a6b4172c198d26a65b7a31e411) (`0.2000000` $\to$ `0.2000300 XLM`, 4-hop DEX PathPaymentStrictSend) |
 | **x402 Mainnet Payment Verification Tx** | Stellar Public Mainnet | [`501219e2ed27683032d608ad375e537bf9e682bc1a28f1fbe7ae6f6488b0bcd9`](https://stellar.expert/explorer/public/tx/501219e2ed27683032d608ad375e537bf9e682bc1a28f1fbe7ae6f6488b0bcd9) (Ledger #65755025) |
 | **Mainnet Settlement Tx** | Stellar Public Mainnet | [`1afd4afb9df3857466f70c09b8b5cabc514ac69c9aa1df316cf2168c5c72dcbb`](https://stellar.expert/explorer/public/tx/1afd4afb9df3857466f70c09b8b5cabc514ac69c9aa1df316cf2168c5c72dcbb) |
 | **SEP-50 & Oracle Attestation Tx** | Stellar Public Mainnet | [`288f54bc6a2801c9357e0e21138420bdadedfcff76573c4e1c960c777c102f6a`](https://stellar.expert/explorer/public/tx/288f54bc6a2801c9357e0e21138420bdadedfcff76573c4e1c960c777c102f6a) |
@@ -164,7 +165,7 @@ Add this to your `claude_desktop_config.json` or Cursor MCP settings:
 ## 📦 SDK Usage Example
 
 ```typescript
-import { AgentRailClient, usdcToStroops } from "@soroban-agents/agentrail";
+import { AgentRailClient, usdcToStroops } from "@sparkysolutions/agentrail";
 
 const client = new AgentRailClient();
 
@@ -199,7 +200,7 @@ console.log("Spend Status:", result.code, "Remaining:", result.remainingStroops)
 Opt-in and off the payment path. After a successful spend or a proof-of-task check, build a canonical receipt and anchor only its SHA-256 hash to a public Audit Trail node. You get back a CID that anyone can re-check at https://nirium.xyz/verify without an account. The receipt itself stays with you, and a proof-of-task receipt never includes the raw output or nonce. If anchoring fails, `anchorReceipt` returns `{ ok: false }` instead of throwing, so the spend is unaffected.
 
 ```typescript
-import { anchorReceipt, buildSpendReceipt, createAuditTrailProvider } from "@soroban-agents/agentrail";
+import { anchorReceipt, buildSpendReceipt, createAuditTrailProvider } from "@sparkysolutions/agentrail";
 
 const provider = createAuditTrailProvider(); // testnet node; pass { baseUrl: AUDIT_TRAIL_MAINNET_URL } for mainnet
 
