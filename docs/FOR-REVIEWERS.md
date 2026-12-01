@@ -44,8 +44,8 @@ npm install
 npm test
 ```
 
-- **Result:** 23/23 Vitest suites pass across scoped-allowance verification, micro-streaming token calculators, TTL keepers, and audit trail providers.
-- **Contract Code:** [`contracts/agentrail/src/lib.rs`](../contracts/agentrail/src/lib.rs) — 28 Rust tests verifying allowance expiry, circuit breakers, multi-agent isolation, and protocol fee deductions.
+- **Result:** 32/32 Vitest files (180 tests) pass across scoped-allowance verification, micro-streaming token calculators, x402 verification, TTL keepers, live arbitrage execution, and audit trail providers.
+- **Contract Code:** [`contracts/agentrail/src/lib.rs`](../contracts/agentrail/src/lib.rs) — 27 Rust tests passing (`cargo test`) verifying allowance expiry, circuit breakers, multi-agent isolation, and protocol fee deductions.
 
 ---
 

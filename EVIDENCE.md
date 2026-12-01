@@ -19,6 +19,7 @@ Every item below links directly to its own independent on-chain or cryptographic
 | **SEP-50 & Oracle Attestation Tx** | Stellar Public Mainnet | [`288f54bc6a2801c9357e0e21138420bdadedfcff76573c4e1c960c777c102f6a`](https://stellar.expert/explorer/public/tx/288f54bc6a2801c9357e0e21138420bdadedfcff76573c4e1c960c777c102f6a) |
 | **ARBADGE Mainnet SAC Deployment** | Stellar Public Mainnet | [`38c160ebad0871362876930a04d11798891eb583780efee9bb791c9f4ddfd498`](https://stellar.expert/explorer/public/tx/38c160ebad0871362876930a04d11798891eb583780efee9bb791c9f4ddfd498) |
 | **Mainnet SAC Contract ID** | Soroban Public Mainnet | [`CAQ3JEA3WWTQAOT7MSPHU2EYRKVOT4DIL2LIQCPOFRRJUP47YCZAPR2D`](https://stellar.expert/explorer/public/contract/CAQ3JEA3WWTQAOT7MSPHU2EYRKVOT4DIL2LIQCPOFRRJUP47YCZAPR2D) |
+| **Testnet ScopedAllowance Contract** | Soroban Testnet | [`CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6`](https://stellar.expert/explorer/testnet/contract/CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6) (`grant_allowance` Tx [`1b37bd7f...`](https://stellar.expert/explorer/testnet/tx/1b37bd7f3246eb303891b77d272cfd03b9c772d7cb794792ac1b93c701dedbba), `execute_spend` Tx [`240803fd...`](https://stellar.expert/explorer/testnet/tx/240803fd8522d5d5f6af401e1fb769725b565686ff87a68777932297980c9e9a), cap exceeded verified `Error(Contract, #6)`) |
 | **Mainnet Ledger** | Stellar Public Mainnet | Ledgers **#65705201** & **#65706347** |
 
 | **SEP-50 Badge Memo** | Stellar Public Mainnet | `sep50-agt-fcb13755fdd4f1c1` (DIAMOND Tier, 99/100 Reputation) |
