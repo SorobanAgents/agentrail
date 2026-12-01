@@ -161,9 +161,24 @@ Add this to your `claude_desktop_config.json` or Cursor MCP settings:
 - `agentrail_spend`: Stream cryptographically authorized sub-cent spends.
 - `agentrail_oracle_rate`: Live Stellar/Soroban Reflector oracle feeds and spread checks.
 - `agentrail_x402_challenge`: Generate and verify HTTP 402 micro-payment headers.
+- `agentrail_swarm_node_status`: Query hierarchical sub-agent delegation nodes on [`soroban-swarm-allowance`](https://github.com/SorobanAgents/soroban-swarm-allowance).
+- `agentrail_inference_escrow_status`: Query zero-exposure Ed25519 AI inference escrows on [`soroban-inference-escrow`](https://github.com/SorobanAgents/soroban-inference-escrow).
+- `agentrail_profit_vault_status`: Query atomic post-condition Profit-Invariant Vault state on [`soroban-profit-invariant-vault`](https://github.com/SorobanAgents/soroban-profit-invariant-vault).
 - `agentrail_hustle_30min_audit`: Run 30-min balance growth diagnostic and trigger anti-stagnation directives.
 - `agentrail_hustle_dispatch_fleet`: Deploy 24-agent autonomous earning fleet across 4 high-yield sectors.
 - `agentrail_sep50_badge`: Verify or issue soulbound reputation badges.
+
+---
+
+## 🧩 Integrated Soroban Protocol 30 Companion Contracts
+
+AgentRail natively integrates 3 standalone, verified Rust/Soroban Protocol 30 smart contracts (`SorobanContractsClient`) live on **Stellar Testnet**:
+
+| Protocol Contract | Testnet Contract ID | Novel Capability | GitHub Repo |
+| :--- | :--- | :--- | :--- |
+| **`soroban-swarm-allowance`** | [`CACOOQDXYS5KW42CEPV4UAYGGBXCJW5RX5UOJ7THDDFV5GIHJR2M56DW`](https://stellar.expert/explorer/testnet/contract/CACOOQDXYS5KW42CEPV4UAYGGBXCJW5RX5UOJ7THDDFV5GIHJR2M56DW) | Hierarchical `parent -> child` sub-allowance tree + 1-tx `freeze_subtree` kill-switch | [`SorobanAgents/soroban-swarm-allowance`](https://github.com/SorobanAgents/soroban-swarm-allowance) |
+| **`soroban-inference-escrow`** | [`CAYMWEJLIFOOR7JGQLECW7Y4LQRZAE3U2K43PJG4J6DNV4GKOMQUNY7C`](https://stellar.expert/explorer/testnet/contract/CAYMWEJLIFOOR7JGQLECW7Y4LQRZAE3U2K43PJG4J6DNV4GKOMQUNY7C) | Zero-exposure Ed25519 attested encrypted-delivery AI inference escrow | [`SorobanAgents/soroban-inference-escrow`](https://github.com/SorobanAgents/soroban-inference-escrow) |
+| **`soroban-profit-invariant-vault`** | [`CCZMKHD2XWAZY7HWLO4F4RV53LXH3XLX6PNFNVPJPYPIXQGDUDSXGUOX`](https://stellar.expert/explorer/testnet/contract/CCZMKHD2XWAZY7HWLO4F4RV53LXH3XLX6PNFNVPJPYPIXQGDUDSXGUOX) | On-chain post-condition `after_bal >= before_bal + min_profit` atomic rollback vault | [`SorobanAgents/soroban-profit-invariant-vault`](https://github.com/SorobanAgents/soroban-profit-invariant-vault) |
 
 ---
 

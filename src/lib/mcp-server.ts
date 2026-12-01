@@ -11,6 +11,7 @@ import { AgentRegistry, AgentService } from "./agent-registry.js";
 import { X402Gateway, PaymentAuthorizationHeader } from "./x402-gateway.js";
 import { verifyAndDeductSpend } from "./scoped-allowance.js";
 import { ScopedAllowance, SpendRequest } from "../types.js";
+import { SorobanContractsClient } from "./soroban-contracts.js";
 
 export interface McpToolDefinition {
   name: string;
@@ -22,11 +23,14 @@ export interface McpToolDefinition {
 export class AgentRailMcpServer {
   private tools: Map<string, McpToolDefinition> = new Map();
   private allowances: Map<string, ScopedAllowance> = new Map();
+  private sorobanClient: SorobanContractsClient;
 
   constructor(
     private readonly registry: AgentRegistry,
-    private readonly defaultGateway?: X402Gateway
+    private readonly defaultGateway?: X402Gateway,
+    sorobanClient?: SorobanContractsClient
   ) {
+    this.sorobanClient = sorobanClient || new SorobanContractsClient();
     this.registerCoreTools();
   }
 
@@ -158,6 +162,64 @@ export class AgentRailMcpServer {
           timestamp: Math.floor(Date.now() / 1000),
         };
         return this.defaultGateway.verifyPayment(authPayload);
+      },
+    });
+
+    // Tool 5: Inspect Soroban Hierarchical Swarm Allowance Node
+    this.registerTool({
+      name: "agentrail_swarm_node_status",
+      description: "Query live Soroban Swarm Allowance tree node allocation, parent link, depth, spent/delegated totals, and freeze state.",
+      inputSchema: z.object({
+        agentPublicKey: z.string().regex(/^G[A-Z2-7]{55}$/),
+      }),
+      handler: async (args) => {
+        const node = await this.sorobanClient.getSwarmNode(args.agentPublicKey);
+        return {
+          contractId: this.sorobanClient.contracts.swarmAllowance,
+          agentPublicKey: args.agentPublicKey,
+          node,
+        };
+      },
+    });
+
+    // Tool 6: Inspect Zero-Exposure Ed25519 AI Inference Escrow State
+    this.registerTool({
+      name: "agentrail_inference_escrow_status",
+      description: "Query live Soroban Ed25519 encrypted-delivery AI inference escrow record (prompt hash, ciphertext digest, status).",
+      inputSchema: z.object({
+        taskId: z.string().min(1).max(32),
+      }),
+      handler: async (args) => {
+        const escrow = await this.sorobanClient.getInferenceEscrow(args.taskId);
+        return {
+          contractId: this.sorobanClient.contracts.inferenceEscrow,
+          taskId: args.taskId,
+          escrow,
+        };
+      },
+    });
+
+    // Tool 7: Inspect Atomic Profit-Invariant Agent Vault Policy
+    this.registerTool({
+      name: "agentrail_profit_vault_status",
+      description: "Query live Soroban Profit-Invariant Agent Vault allocation, min profit hurdle, cumulative profit, and freeze state.",
+      inputSchema: z.object({
+        ownerPublicKey: z.string().regex(/^G[A-Z2-7]{55}$/),
+        agentPublicKey: z.string().regex(/^G[A-Z2-7]{55}$/),
+        tokenAddress: z.string().optional(),
+      }),
+      handler: async (args) => {
+        const vault = await this.sorobanClient.getProfitVault(
+          args.ownerPublicKey,
+          args.agentPublicKey,
+          args.tokenAddress
+        );
+        return {
+          contractId: this.sorobanClient.contracts.profitInvariantVault,
+          ownerPublicKey: args.ownerPublicKey,
+          agentPublicKey: args.agentPublicKey,
+          vault,
+        };
       },
     });
   }

@@ -33,3 +33,24 @@ jobs:
 
       - name: Build dist
         run: npm run build
+
+  verify-soroban-contract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust Toolchain with wasm32v1-none
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+
+      - name: Run Soroban Contract Tests
+        working-directory: contracts/agentrail
+        run: cargo test --locked
+
+      - name: Build Release WASM & Verify SHA-256
+        working-directory: contracts/agentrail
+        run: |
+          cargo build --target wasm32v1-none --release --locked
+          sha256sum target/wasm32v1-none/release/agentrail_contract.wasm
