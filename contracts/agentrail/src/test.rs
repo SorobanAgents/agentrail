@@ -3,7 +3,7 @@
 use super::*;
 use soroban_sdk::{
     testutils::{Address as _, Ledger},
-    Address, Env, String,
+    token, Address, Bytes, BytesN, Env, String,
 };
 
 fn setup_test(
@@ -11,23 +11,34 @@ fn setup_test(
 ) -> (
     AgentRailContractClient<'static>,
     Address, // admin
-    Address, // token
+    Address, // token (real Stellar Asset Contract)
     Address, // treasury
     Address, // owner
     Address, // agent
     Address, // destination
 ) {
+    env.mock_all_auths();
+
     let contract_id = env.register(AgentRailContract, ());
     let client = AgentRailContractClient::new(env, &contract_id);
 
     let admin = Address::generate(env);
-    let token = Address::generate(env);
+    let token_admin = Address::generate(env);
+    let sac = env.register_stellar_asset_contract_v2(token_admin);
+    let token_addr = sac.address();
+
     let treasury = Address::generate(env);
     let owner = Address::generate(env);
     let agent = Address::generate(env);
     let destination = Address::generate(env);
 
-    (client, admin, token, treasury, owner, agent, destination)
+    let stellar_asset = token::StellarAssetClient::new(env, &token_addr);
+    stellar_asset.mint(&owner, &1_000_000_000);
+
+    let token_client = token::Client::new(env, &token_addr);
+    token_client.approve(&owner, &contract_id, &1_000_000_000, &100_000);
+
+    (client, admin, token_addr, treasury, owner, agent, destination)
 }
 
 // ─── 1. Version & Metadata Tests ───────────────────────────────────────────
@@ -439,4 +450,133 @@ fn test_get_allowance_returns_none_for_unregistered() {
     let env = Env::default();
     let (client, _, _, _, owner, agent, _) = setup_test(&env);
     assert!(client.get_allowance(&owner, &agent).is_none());
+}
+
+// ─── 8. Real SEP-41 Token Transfers & Proof-of-Task Escrow ──────────────────
+
+#[test]
+fn test_execute_spend_moves_real_sac_balances_with_fee_split() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, owner, agent, destination) = setup_test(&env);
+    let token_client = token::Client::new(&env, &token_addr);
+
+    client.initialize(&admin, &token_addr, &treasury, &20); // 0.20% protocol fee
+    client.grant_allowance(&owner, &agent, &50_000_000, &100_000);
+
+    let start_owner_bal = token_client.balance(&owner);
+    client.execute_spend(&owner, &agent, &destination, &10_000_000); // Spend 1.00 XLM
+
+    // Fee = 10_000_000 * 20 / 10_000 = 20_000 stroops
+    // Net to destination = 9_980_000 stroops
+    assert_eq!(token_client.balance(&destination), 9_980_000);
+    assert_eq!(token_client.balance(&treasury), 20_000);
+    assert_eq!(token_client.balance(&owner), start_owner_bal - 10_000_000);
+}
+
+#[test]
+fn test_lock_and_release_task_escrow_with_sha256_proof() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, client_addr, worker, _) = setup_test(&env);
+    let token_client = token::Client::new(&env, &token_addr);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+
+    let preimage = Bytes::from_slice(&env, b"verified-stellar-orderbook-snapshot-2026");
+    let expected_hash: BytesN<32> = env.crypto().sha256(&preimage).into();
+    let task_id = symbol_short!("task_001");
+
+    let start_client_bal = token_client.balance(&client_addr);
+    client.lock_task_escrow(&client_addr, &task_id, &expected_hash, &25_000_000, &50_000);
+
+    assert_eq!(token_client.balance(&client_addr), start_client_bal - 25_000_000);
+    assert_eq!(token_client.balance(&client.address), 25_000_000);
+    assert_eq!(client.get_task_escrow(&task_id).unwrap().status, EscrowStatus::Locked);
+
+    // Worker submits valid raw preimage -> unlocks escrow minus 0.20% protocol fee
+    client.release_task_escrow(&task_id, &worker, &preimage);
+
+    assert_eq!(token_client.balance(&worker), 24_950_000); // 25_000_000 - 50_000
+    assert_eq!(token_client.balance(&treasury), 50_000);
+    assert_eq!(token_client.balance(&client.address), 0);
+
+    let settled = client.get_task_escrow(&task_id).unwrap();
+    assert_eq!(settled.status, EscrowStatus::Released);
+    assert_eq!(settled.worker, Some(worker));
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #14)")]
+fn test_release_task_escrow_fails_on_invalid_preimage() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, client_addr, worker, _) = setup_test(&env);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+
+    let real_preimage = Bytes::from_slice(&env, b"authentic-agent-output");
+    let expected_hash: BytesN<32> = env.crypto().sha256(&real_preimage).into();
+    let task_id = symbol_short!("task_002");
+
+    client.lock_task_escrow(&client_addr, &task_id, &expected_hash, &10_000_000, &50_000);
+
+    // Forged output fails with InvalidTaskProof (#14)
+    let fake_preimage = Bytes::from_slice(&env, b"forged-output");
+    client.release_task_escrow(&task_id, &worker, &fake_preimage);
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #13)")]
+fn test_double_release_task_escrow_fails() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, client_addr, worker, _) = setup_test(&env);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+
+    let preimage = Bytes::from_slice(&env, b"unique-proof-payload");
+    let expected_hash: BytesN<32> = env.crypto().sha256(&preimage).into();
+    let task_id = symbol_short!("task_003");
+
+    client.lock_task_escrow(&client_addr, &task_id, &expected_hash, &10_000_000, &50_000);
+    client.release_task_escrow(&task_id, &worker, &preimage);
+
+    // Replay attempt fails with EscrowAlreadySettled (#13)
+    client.release_task_escrow(&task_id, &worker, &preimage);
+}
+
+#[test]
+fn test_refund_task_escrow_after_deadline() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, client_addr, _, _) = setup_test(&env);
+    let token_client = token::Client::new(&env, &token_addr);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+
+    let expected_hash: BytesN<32> = env.crypto().sha256(&Bytes::from_slice(&env, b"target")).into();
+    let task_id = symbol_short!("task_004");
+    let start_bal = token_client.balance(&client_addr);
+
+    client.lock_task_escrow(&client_addr, &task_id, &expected_hash, &15_000_000, &1_000);
+    assert_eq!(token_client.balance(&client_addr), start_bal - 15_000_000);
+
+    // Advance ledger beyond deadline
+    env.ledger().set_timestamp(1_001);
+    client.refund_task_escrow(&task_id);
+
+    assert_eq!(token_client.balance(&client_addr), start_bal);
+    assert_eq!(token_client.balance(&client.address), 0);
+    assert_eq!(client.get_task_escrow(&task_id).unwrap().status, EscrowStatus::Refunded);
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #15)")]
+fn test_refund_task_escrow_before_deadline_fails() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, client_addr, _, _) = setup_test(&env);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+
+    let expected_hash: BytesN<32> = env.crypto().sha256(&Bytes::from_slice(&env, b"target")).into();
+    let task_id = symbol_short!("task_005");
+
+    client.lock_task_escrow(&client_addr, &task_id, &expected_hash, &15_000_000, &1_000);
+    client.refund_task_escrow(&task_id);
 }

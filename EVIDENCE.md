@@ -77,10 +77,11 @@ AgentRail's integration is officially listed in Nirium Protocol's own repository
 
 | Component | Network | Identifier / Path |
 | :--- | :--- | :--- |
-| **Soroban Core Contract** | Rust (`contracts/agentrail`) | Soroban SDK v21 / Protocol 30 compliant |
-| **WASM Binary** | `target/wasm32v1-none/release/agentrail_contract.wasm` | 23.28 KB (SHA-256: `cc753a83...`) |
-| **Testnet Contract** | Stellar Testnet | [`CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6`](https://stellar.expert/explorer/testnet/contract/CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6) |
-| **Unit & Invariant Tests** | Rust + Vitest | 28 Rust contract tests + 23 TypeScript Vitest test suites (100% passing) |
+| **Soroban Core Contract (v0.2.0)** | Rust (`contracts/agentrail`) | Soroban SDK `v27.0.2` / Protocol 30 — Real SAC `transfer_from` & SHA-256 `Proof-of-Task` Escrow |
+| **WASM Binary** | `target/wasm32v1-none/release/agentrail_contract.wasm` | 31.18 KB (SHA-256: `7a991eb64115be6e77d630345526e3fbc0090a38db3e1db8904905b871338b7c`) |
+| **Testnet Contract (v0.2.0)** | Stellar Testnet | [`CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ`](https://stellar.expert/explorer/testnet/contract/CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ) (`execute_spend` [`1bfee0c6...`](https://stellar.expert/explorer/testnet/tx/1bfee0c61b555300429cb022a6cdc1d9fef5b0db5200c142b2e77e1d44f8444d), escrow lock [`445133c5...`](https://stellar.expert/explorer/testnet/tx/445133c507ad89e42fb54028201950a1a3ddb07a3659edc619f3e2efaa080d8e), SHA-256 release [`77ef228d...`](https://stellar.expert/explorer/testnet/tx/77ef228d294b9d58f70dc518815fa28c863922b3a5fe925802221339939b45ad)) |
+| **Legacy v0.1.0 Contract** | Stellar Testnet | [`CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6`](https://stellar.expert/explorer/testnet/contract/CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6) |
+| **Unit & Invariant Tests** | Rust + Vitest | 33 Rust contract tests + 32 TypeScript Vitest test files / 180 tests (100% passing) |
 
 ---
 

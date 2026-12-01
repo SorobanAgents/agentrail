@@ -2,14 +2,13 @@
   "network": "Stellar Testnet",
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "networkPassphrase": "Test SDF Network ; September 2015",
+  "contractVersion": "0.2.0",
   "deployerAddress": "GDQZK73NVQCDJTTUMOOLF7IZ55IY4GS2TF6SNE7P7DVJ7XWICYAGJJA5",
-  "contractId": "CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6",
+  "wasmHash": "7a991eb64115be6e77d630345526e3fbc0090a38db3e1db8904905b871338b7c",
+  "contractId": "CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ",
+  "tokenAddress": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "treasuryAddress": "GDDJH64X5VEXI7UWZMJA3YUG7ANYHKRRRFHLD2SF5OWEETNFBVYMRXZT",
   "protocolFeeBps": 20,
-  "wasmHash": "cc753a83d462acbca4c5b95f95ec0eb82c445f8ea72f30ea7ef53cb07b0869dd",
-  "wasmUploadTx": "59d7c99d1cbb5be6d5e14ef00257a4b34813ab1e854c5adc208c1c243ecb891b",
-  "contractCreationTx": "53d84cc06853897e6feba01c4ea88927ae0857483140b44e5d2c58fee2a1db11",
-  "contractInitializeTx": "88855f18c6e25268bd98fd9d32ee68d82d0c82381b9e3aa82c824f5857d01951",
-  "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6",
-  "deployedAt": "2026-10-27T18:28:46.000Z"
+  "explorerUrl": "https://stellar.expert/explorer/testnet/contract/CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ",
+  "deployedAt": "2026-12-01T11:42:43.577Z"
 }

@@ -8,7 +8,7 @@
 [![Live Simulator](https://img.shields.io/badge/Live%20Simulator-GitHub%20Pages-00D4B2.svg?logo=stellar)](https://sorobanagents.github.io/agentrail/)
 [![SCF Activation](https://img.shields.io/badge/SCF%20Activation-Proposal%20Ready-7C3AED.svg)](SCF_ACTIVATION_PROPOSAL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Stellar Testnet: Deployed](https://img.shields.io/badge/Stellar%20Testnet-CBSWWN2C...-00D4B2.svg?logo=stellar)](https://stellar.expert/explorer/testnet/contract/CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6)
+[![Stellar Testnet: Deployed](https://img.shields.io/badge/Stellar%20Testnet-CAXELKBY...-00D4B2.svg?logo=stellar)](https://stellar.expert/explorer/testnet/contract/CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ)
 [![TypeScript: Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6.svg)](tsconfig.json)
 
 **Autonomous AI Agent Scoped-Allowance & Micro-Settlement Protocol on Stellar & Soroban.**
@@ -49,22 +49,27 @@ AgentRail's autonomous agent spend settlement and receipt attestation are live o
 
 ---
 
-## 🪐 Live Soroban Testnet Deployment
+## 🪐 Live Soroban Testnet Deployment (v0.2.0 — Real SAC Transfers & Proof-of-Task Escrow)
 
-The AgentRail Core Smart Contract with native protocol fee monetization is compiled, optimized (20.7 KB wasm), and live on **Stellar Testnet**:
+The upgraded AgentRail v0.2.0 Core Smart Contract (`contracts/agentrail/src/lib.rs`) executes real SEP-41 Native XLM SAC `transfer_from` scoped allowances, SHA-256 `Proof-of-Task` conditional escrow custody, and atomic 20 bps treasury routing on **Stellar Testnet** (`31.18 KB` optimized WASM):
 
 | Parameter | On-Chain Verification |
 | :--- | :--- |
 | **Network** | Stellar Testnet (`Test SDF Network ; September 2015`) |
-| **Contract ID** | [`CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6`](https://stellar.expert/explorer/testnet/contract/CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6) |
+| **Contract ID (v0.2.0)** | [`CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ`](https://stellar.expert/explorer/testnet/contract/CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ) |
+| **Settlement Token (Native XLM SAC)** | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
 | **Treasury Address** | [`GDDJH64X5VEXI7UWZMJA3YUG7ANYHKRRRFHLD2SF5OWEETNFBVYMRXZT`](https://stellar.expert/explorer/testnet/account/GDDJH64X5VEXI7UWZMJA3YUG7ANYHKRRRFHLD2SF5OWEETNFBVYMRXZT) |
-| **Protocol Monetization Fee** | `20 bps` (0.20% per micro-spend transaction) |
-| **WASM Hash (SHA-256)** | `cc753a83d462acbca4c5b95f95ec0eb82c445f8ea72f30ea7ef53cb07b0869dd` |
-| **WASM Upload Tx** | [`59d7c99d1cbb5be6d5e14ef00257a4b34813ab1e854c5adc208c1c243ecb891b`](https://stellar.expert/explorer/testnet/tx/59d7c99d1cbb5be6d5e14ef00257a4b34813ab1e854c5adc208c1c243ecb891b) |
-| **Contract Creation Tx** | [`53d84cc06853897e6feba01c4ea88927ae0857483140b44e5d2c58fee2a1db11`](https://stellar.expert/explorer/testnet/tx/53d84cc06853897e6feba01c4ea88927ae0857483140b44e5d2c58fee2a1db11) |
-| **Initialization Tx** | [`88855f18c6e25268bd98fd9d32ee68d82d0c82381b9e3aa82c824f5857d01951`](https://stellar.expert/explorer/testnet/tx/88855f18c6e25268bd98fd9d32ee68d82d0c82381b9e3aa82c824f5857d01951) |
+| **Protocol Monetization Fee** | `20 bps` (0.20% per spend / escrow settlement) |
+| **WASM Hash (SHA-256)** | `7a991eb64115be6e77d630345526e3fbc0090a38db3e1db8904905b871338b7c` |
+| **WASM Upload Tx** | [`4822ac818aefd117368d73a619d1f95295b4f17a046747163c0580ea2ac20285`](https://stellar.expert/explorer/testnet/tx/4822ac818aefd117368d73a619d1f95295b4f17a046747163c0580ea2ac20285) |
+| **Contract Creation Tx** | [`a3693f1179066e3ba9b57f24204ded6443b43c622f404adfce80976abb72fe9e`](https://stellar.expert/explorer/testnet/tx/a3693f1179066e3ba9b57f24204ded6443b43c622f404adfce80976abb72fe9e) |
+| **Initialization Tx** | [`5523fc9b7e03f7a512d6e61d3144ca149a0b5bf37d039cf8eff5536e3742e25d`](https://stellar.expert/explorer/testnet/tx/5523fc9b7e03f7a512d6e61d3144ca149a0b5bf37d039cf8eff5536e3742e25d) |
+| **Live SAC `execute_spend` Tx** | [`1bfee0c61b555300429cb022a6cdc1d9fef5b0db5200c142b2e77e1d44f8444d`](https://stellar.expert/explorer/testnet/tx/1bfee0c61b555300429cb022a6cdc1d9fef5b0db5200c142b2e77e1d44f8444d) (`0.998 XLM` to dest + `0.002 XLM` fee split) |
+| **Live Escrow Lock (`2.00 XLM`) Tx** | [`445133c507ad89e42fb54028201950a1a3ddb07a3659edc619f3e2efaa080d8e`](https://stellar.expert/explorer/testnet/tx/445133c507ad89e42fb54028201950a1a3ddb07a3659edc619f3e2efaa080d8e) |
+| **Live SHA-256 Escrow Release Tx** | [`77ef228d294b9d58f70dc518815fa28c863922b3a5fe925802221339939b45ad`](https://stellar.expert/explorer/testnet/tx/77ef228d294b9d58f70dc518815fa28c863922b3a5fe925802221339939b45ad) (`Error #14` verified on forged preimage) |
 | **Deployer Address** | `GDQZK73NVQCDJTTUMOOLF7IZ55IY4GS2TF6SNE7P7DVJ7XWICYAGJJA5` |
 | **Soroban SDK Version** | `27.0.2` (Target: `wasm32v1-none`) |
+| **Legacy v0.1.0 Contract** | [`CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6`](https://stellar.expert/explorer/testnet/contract/CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6) |
 
 ---
 

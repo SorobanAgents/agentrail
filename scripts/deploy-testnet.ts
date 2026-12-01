@@ -5,6 +5,7 @@ import {
   TransactionBuilder,
   Networks,
   Address,
+  Asset,
   xdr,
 } from "@stellar/stellar-sdk";
 import fs from "fs";
@@ -164,18 +165,19 @@ async function main() {
   console.log(`Explorer Link: https://stellar.expert/explorer/testnet/contract/${contractId}`);
   console.log("==================================================");
 
-  // 5. Initialize Contract with Admin, Mock Token, Treasury & Protocol Fee
+  // 5. Initialize Contract with Admin, Native XLM SAC Token, Treasury & Protocol Fee
   const TREASURY_WALLET = "GDDJH64X5VEXI7UWZMJA3YUG7ANYHKRRRFHLD2SF5OWEETNFBVYMRXZT";
+  const NATIVE_XLM_SAC = Asset.native().contractId(NETWORK_PASSPHRASE);
   const DEFAULT_FEE_BPS = 20; // 0.20% protocol monetization fee
 
-  console.log(`[5/5] Initializing contract with Admin, Token, Treasury (${TREASURY_WALLET}), and ${DEFAULT_FEE_BPS} bps fee...`);
+  console.log(`[5/5] Initializing contract with Admin, Native XLM SAC (${NATIVE_XLM_SAC}), Treasury (${TREASURY_WALLET}), and ${DEFAULT_FEE_BPS} bps fee...`);
   account = await server.getAccount(deployerKeypair.publicKey());
 
   const contractInstance = new (require("@stellar/stellar-sdk").Contract)(contractId);
   const initOp = contractInstance.call(
     "initialize",
     Address.fromString(deployerKeypair.publicKey()).toScVal(),
-    Address.fromString(deployerKeypair.publicKey()).toScVal(),
+    Address.fromString(NATIVE_XLM_SAC).toScVal(),
     Address.fromString(TREASURY_WALLET).toScVal(),
     xdr.ScVal.scvU32(DEFAULT_FEE_BPS)
   );
@@ -204,9 +206,12 @@ async function main() {
   const deploymentInfo = {
     network: "Stellar Testnet",
     rpcUrl: RPC_URL,
+    networkPassphrase: NETWORK_PASSPHRASE,
+    contractVersion: "0.2.0",
     deployerAddress: deployerKeypair.publicKey(),
     wasmHash: wasmHashHex,
     contractId: contractId,
+    tokenAddress: NATIVE_XLM_SAC,
     treasuryAddress: TREASURY_WALLET,
     protocolFeeBps: DEFAULT_FEE_BPS,
     explorerUrl: `https://stellar.expert/explorer/testnet/contract/${contractId}`,
