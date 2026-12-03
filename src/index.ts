@@ -33,3 +33,4 @@ export * from "./lib/soroban-contracts.js";
 export * from "./plugins/elizaos-plugin.js";
 export * from "./sdk/agent-client.js";
 export * from "./cli/sandbox.js";
+export * from "./cli/claude-config.js";

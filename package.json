@@ -32,6 +32,7 @@
     "organism:live": "npx tsx scripts/run-autonomous-organism.ts --continuous --live-execution",
     "gateway:x402": "npx tsx scripts/start-public-x402-gateway.ts",
     "buyer:swarm": "npx tsx scripts/run-autonomous-buyer-swarm.ts",
+    "mcp:configure:claude": "tsx scripts/mcp-configure-claude.ts",
     "security:check": "node scripts/security-audit.mjs"
   },
   "keywords": [
