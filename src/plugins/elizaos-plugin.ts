@@ -1,13 +1,11 @@
 /**
- * AgentRail Official Plugin for elizaOS (ai16z)
- * 
- * Equips 50,000+ autonomous Eliza AI agents with native Stellar Protocol 30
- * Scoped Allowances, sub-cent x402 micro-streaming, Reflector Oracle feeds,
- * and the 30-minute velocity watchdog.
+ * AgentRail Plugin for elizaOS (ai16z)
+ *
+ * Equips Eliza AI agents with Stellar Soroban Protocol 30 scoped allowances,
+ * sub-cent x402 payment handling, and wallet context injection.
  */
 
-import { Horizon, Keypair, Asset, Operation, TransactionBuilder, Networks, Memo } from "@stellar/stellar-sdk";
-import { AgentHustlePipeline } from "../lib/agenthustle-pipeline.js";
+import { Horizon } from "@stellar/stellar-sdk";
 import { X402Gateway } from "../lib/x402-gateway.js";
 import { ElizaAction } from "../lib/universal-adapters.js";
 
@@ -24,7 +22,6 @@ export interface ElizaPlugin {
 
 export class AgentRailElizaPlugin {
   private horizonServer: Horizon.Server;
-  private hustlePipeline: AgentHustlePipeline;
   private x402Gateway: X402Gateway;
   private defaultAgentKey?: string;
 
@@ -37,7 +34,6 @@ export class AgentRailElizaPlugin {
     const horizonUrl = options.horizonUrl || "https://horizon.stellar.org";
     this.horizonServer = new Horizon.Server(horizonUrl);
     this.defaultAgentKey = options.agentAddress || "GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY";
-    this.hustlePipeline = new AgentHustlePipeline(this.defaultAgentKey);
     this.x402Gateway = new X402Gateway(
       options.beneficiaryVault || "GBHRSZLBJNR32ERCZT6PE3HJVVQGXT5KWQXGL5SVEPJXUQUDXSDBCWVE",
       options.defaultPriceStroops || 1000000n // 0.10 XLM
@@ -45,14 +41,14 @@ export class AgentRailElizaPlugin {
   }
 
   /**
-   * Generates the official elizaOS Plugin Object.
+   * Generates the elizaOS Plugin Object.
    */
   public getPlugin(): ElizaPlugin {
     const self = this;
 
     // 1. Context Provider: Injects Stellar Balance & Allowance into Eliza LLM Context
     const stellarWalletProvider: ElizaProvider = {
-      get: async (runtime: any, message: any, state?: any) => {
+      get: async () => {
         try {
           const account = await self.horizonServer.loadAccount(self.defaultAgentKey!);
           const nativeBal = account.balances.find((b: any) => b.asset_type === "native")?.balance || "0";
@@ -92,7 +88,7 @@ export class AgentRailElizaPlugin {
     const x402FetchAction: ElizaAction = {
       name: "X402_FETCH",
       similes: ["SOLVE_PAYWALL", "BUY_PROTECTED_DATA", "CALL_402_API"],
-      description: "Bypasses HTTP 402 Payment Required paywalls by autonomously streaming micropayments.",
+      description: "Resolves HTTP 402 Payment Required paywalls using scoped Stellar micropayments.",
       validate: async () => true,
       handler: async (runtime: any, message: any, state?: any, options?: any, callback?: any) => {
         const baseGateway = process.env.AGENTRAIL_GATEWAY_URL || "http://localhost:3402";
@@ -113,34 +109,10 @@ export class AgentRailElizaPlugin {
       ]
     };
 
-    // 4. Action: 30-Minute High-Velocity Metabolism Watchdog
-    const hustleMetabolismAction: ElizaAction = {
-      name: "HUSTLE_METABOLISM_CHECK",
-      similes: ["CHECK_EARNING_VELOCITY", "DIAGNOSE_STAGNATION", "AUDIT_REVENUE"],
-      description: "Diagnoses 'बैलेंस क्यों नहीं बढ़ रहा?' and issues emergency fleet re-deployment directives.",
-      validate: async () => true,
-      handler: async (runtime: any, message: any, state?: any, options?: any, callback?: any) => {
-        const result = self.hustlePipeline.audit30MinVelocity(options?.balanceStroops || 24150000);
-        if (callback) {
-          callback({
-            text: `[Hustle Watchdog]: Growth ${result.growthStroops} stroops. Directive: ${result.remedialFleetOrder}`,
-            content: result
-          });
-        }
-        return true;
-      },
-      examples: [
-        [
-          { user: "Eliza", content: { text: "Audit our earning velocity for the last 30 minutes." } },
-          { user: "AgentRail", content: { text: "Audit complete: Dispatched 24-agent fleet to high-yield arbitrage." } }
-        ]
-      ]
-    };
-
     return {
       name: "stellar-agentrail",
-      description: "Official AgentRail Plugin for elizaOS: Scoped-Allowance, x402 Micropayments, Reflector Oracle & Autonomous Hustle Engine on Stellar Soroban Protocol 30.",
-      actions: [microSpendAction, x402FetchAction, hustleMetabolismAction],
+      description: "AgentRail Plugin for elizaOS: Scoped Allowances, x402 Micropayments, and Reflector Oracle adapters on Stellar Soroban.",
+      actions: [microSpendAction, x402FetchAction],
       providers: [stellarWalletProvider]
     };
   }

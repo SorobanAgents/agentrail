@@ -30,7 +30,7 @@ describe("AgentRail MCP Tools Suite", () => {
 
     server.registerTool({
       name: "agentrail_issue_agent_badge",
-      description: "Issue a SEP-50 Soulbound verification badge",
+      description: "Issue a Soulbound verification badge",
       inputSchema: z.object({
         agentPublicKey: z.string(),
       }),

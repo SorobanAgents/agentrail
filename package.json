@@ -25,13 +25,6 @@
     "demo:receipt": "tsx scripts/demo-agent.ts --receipt",
     "pipeline:settle": "tsx scripts/pipeline-settle.ts",
     "pipeline:settle:mainnet": "tsx scripts/pipeline-settle-mainnet.ts",
-    "verify:master": "npx tsx scripts/verify-unified-master-pipeline-mainnet.ts",
-    "start:24-7": "npx tsx scripts/run-24-7-autonomous-fleet.ts --continuous",
-    "organism:start": "npx tsx scripts/run-autonomous-organism.ts",
-    "organism:24-7": "npx tsx scripts/run-autonomous-organism.ts --continuous",
-    "organism:live": "npx tsx scripts/run-autonomous-organism.ts --continuous --live-execution",
-    "gateway:x402": "npx tsx scripts/start-public-x402-gateway.ts",
-    "buyer:swarm": "npx tsx scripts/run-autonomous-buyer-swarm.ts",
     "mcp:configure:claude": "tsx scripts/mcp-configure-claude.ts",
     "security:check": "node scripts/security-audit.mjs"
   },

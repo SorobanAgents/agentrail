@@ -1,9 +1,9 @@
 /**
  * AgentRail - Reflector Oracle Price Feed Adapter
- * 
- * Provides verifiable real-time on-chain pricing feeds from Reflector Oracle
- * on Stellar Soroban with dynamic staleness guards, multi-currency conversion,
- * and automatic circuit-breaker triggers to protect AI agents from MEV/arbitrage front-running.
+ *
+ * Price validation guard targeting Reflector Oracle deployments on Stellar Soroban,
+ * enforcing staleness windows, deviation bounds, and circuit-breaker checks.
+ * Initializes baseline reference prices in memory; callers can supply live feed ticks via updateFeed().
  */
 
 import {

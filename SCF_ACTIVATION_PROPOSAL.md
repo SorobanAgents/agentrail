@@ -56,7 +56,7 @@ AgentRail is **NOT** a theoretical concept. Prior to requesting grant funding, w
   - **33 automated Rust contract unit tests** (`cargo test` -> 33 passed, 0 failed).
 - **TypeScript SDK, MCP Server & Security Audit (`@sparkysolutions/agentrail@0.1.7`):**
   - Published live on npm as [`@sparkysolutions/agentrail`](https://www.npmjs.com/package/@sparkysolutions/agentrail) with strict TypeScript (`tsc --noEmit` -> 0 errors) and MCP stdio CLI (`agentrail` / `agentrail-mcp`).
-  - **34 Vitest test suites / 202 automated tests passing** (`npm test`), including adversarial x402 replay fuzzing (`1,000` randomized permutations), Reflector oracle bounds, TTL keeper, AXIS CLOB DEX integration, and live Soroban Testnet RPC simulations (`npm run security:check` -> 0 security violations).
+  - **26 Vitest test suites / 155 automated tests passing** (`npm test`), including adversarial x402 replay fuzzing (`1,000` randomized permutations), Reflector oracle bounds, TTL keeper, AXIS CLOB DEX integration, and live Soroban Testnet RPC simulations (`npm run security:check` -> 0 security violations).
 - **Live Stellar Testnet Deployments (4 Protocol Contracts):**
   - **Core Vault v0.2.0:** [`CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ`](https://stellar.expert/explorer/testnet/contract/CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ) *(supersedes v0.1.0 `CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6`)*
   - **Swarm Allowance:** [`CACOOQDXYS5KW42CEPV4UAYGGBXCJW5RX5UOJ7THDDFV5GIHJR2M56DW`](https://stellar.expert/explorer/testnet/contract/CACOOQDXYS5KW42CEPV4UAYGGBXCJW5RX5UOJ7THDDFV5GIHJR2M56DW)
@@ -113,7 +113,7 @@ AgentRail is **NOT** a theoretical concept. Prior to requesting grant funding, w
 - **Status:** Complete & Ready for Verification
 - **Deliverables:**
   1. **Rust Soroban Core Contract (v0.2.0):** Finalized smart contract implementing SEP-41 SAC `transfer_from` scoped allowances, SHA-256 `Proof-of-Task` escrow, epoch time boundaries, cumulative spend tracking, 20 bps protocol fee split, and emergency circuit breaker.
-  2. **Comprehensive Test Suite:** 33 Rust unit tests (`cargo test`) and 34 Vitest TypeScript suites / 202 tests (`npm test`) verifying all security boundaries, replay fuzzing, and error codes.
+  2. **Comprehensive Test Suite:** 33 Rust unit tests (`cargo test`) and 26 Vitest TypeScript suites / 155 tests (`npm test`) verifying all security boundaries, replay fuzzing, and error codes.
   3. **Stellar Testnet & Public Mainnet Deployments:** Verified `v0.2.0` contract on Stellar Testnet (`CAXELKBY...`) plus live mainnet SAC & x402 settlement transactions (`EVIDENCE.md`).
   4. **Interactive Web Simulator:** Live browser visualizer on GitHub Pages allowing anyone in the Stellar community to connect Freighter, create an allowance, test micro-spends, and inspect contract events.
   5. **Open Source Documentation & CI:** Complete setup documentation, reviewer verification guide (`docs/FOR-REVIEWERS.md`), and GitHub Actions CI + anti-drainer security checks.

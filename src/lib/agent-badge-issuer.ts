@@ -1,11 +1,11 @@
 /**
- * AgentRail - SEP-50 Compliant Autonomous Agent Verification Badge Issuer
+ * AgentRail - Soulbound Agent Verification Badge Issuer
  * 
- * Implements Stellar Ecosystem Proposal 50 (SEP-50) for On-Chain AI Agent Badges:
- * - Soulbound Non-Transferable verifiable credentials.
- * - Proof-of-Task and Nirium Attestation Binding.
- * - Dynamic Reputation Scoring (0-100) & Automatic Revocation Engine.
- * - Native metadata export for XOXNO & Stellar NFT Marketplaces.
+ * Formats non-transferable agent credential badges inspired by Stellar NFT (SEP-0050) metadata conventions:
+ * - Soulbound non-transferable credential records.
+ * - Proof-of-Task and Nirium attestation binding.
+ * - Dynamic reputation scoring (0-100) and revocation support.
+ * - Marketplace-compatible JSON metadata formatting.
  */
 
 import {

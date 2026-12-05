@@ -2,9 +2,6 @@
 
 [![CI](https://github.com/SorobanAgents/agentrail/actions/workflows/ci.yml/badge.svg)](https://github.com/SorobanAgents/agentrail/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/@sparkysolutions/agentrail.svg?color=CB3837&logo=npm)](https://www.npmjs.com/package/@sparkysolutions/agentrail)
-[![Smithery Badge](https://img.shields.io/badge/Smithery-AgentRail-blue?logo=codeium)](https://smithery.ai)
-[![Glama Badge](https://img.shields.io/badge/Glama-MCP%20Server-7C3AED)](https://glama.ai/mcp/servers)
-[![AgentSentinel Security Gate](https://github.com/SorobanAgents/agentrail/actions/workflows/agentsentinel.yml/badge.svg)](https://github.com/marketplace/actions/agentsentinel-ai-security-gate)
 [![Live Simulator](https://img.shields.io/badge/Live%20Simulator-GitHub%20Pages-00D4B2.svg?logo=stellar)](https://sorobanagents.github.io/agentrail/)
 [![SCF Activation](https://img.shields.io/badge/SCF%20Activation-Proposal%20Ready-7C3AED.svg)](SCF_ACTIVATION_PROPOSAL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -13,13 +10,11 @@
 
 **Autonomous AI Agent Scoped-Allowance & Micro-Settlement Protocol on Stellar & Soroban.**
 
-AgentRail is the missing autonomous economic layer for AI agents. It gives autonomous LLM agents and multi-agent meshes the ability to stream sub-cent payments, pay for inference and data APIs, and contract work via Soroban smart contracts — **without exposing master private keys or requiring human popup clicks**.
+AgentRail provides non-custodial scoped spending allowances, HTTP 402 micropayments, Proof-of-Task escrow, and Soroban smart-contract adapters for autonomous AI agents — **without exposing master private keys or requiring interactive wallet popups**.
 
-> 🎮 **Try the Live Simulator:** [https://sorobanagents.github.io/agentrail/](https://sorobanagents.github.io/agentrail/) — Connect Freighter, provision an allowance vault, and trigger autonomous micro-spends directly against Stellar Testnet.  
-> 📑 **Read the SCF Activation Proposal:** [`SCF_ACTIVATION_PROPOSAL.md`](SCF_ACTIVATION_PROPOSAL.md) — 60-day roadmap for official Stellar Community Fund activation.  
-> 🧭 **10-Minute Reviewer Guide:** [`docs/FOR-REVIEWERS.md`](docs/FOR-REVIEWERS.md) — Fast zero-trust verification guide for Drips Wave & SDF reviewers.  
-> 🔍 **Cryptographic Evidence & Mainnet Index:** [`EVIDENCE.md`](EVIDENCE.md) — Live Public Mainnet Tx, IPFS CIDs, and Nirium Protocol reciprocal citations.  
-> 🚀 **AgentRail 2.0 Manifesto:** [`docs/AGENTRAIL_2.0_MANIFESTO.md`](docs/AGENTRAIL_2.0_MANIFESTO.md) — Protocol 30 Native, Post-Quantum Muxed Accounts & zk-Proof of Task.
+> **Live Testnet Simulator:** [https://sorobanagents.github.io/agentrail/](https://sorobanagents.github.io/agentrail/)  
+> **10-Minute Reviewer Guide:** [`docs/FOR-REVIEWERS.md`](docs/FOR-REVIEWERS.md) · **Evidence Index:** [`EVIDENCE.md`](EVIDENCE.md)  
+> **SCF Activation Proposal:** [`SCF_ACTIVATION_PROPOSAL.md`](SCF_ACTIVATION_PROPOSAL.md) · **Security Policy:** [`SECURITY.md`](SECURITY.md)
 
 ---
 
@@ -113,21 +108,21 @@ sequenceDiagram
 
 ---
 
-## 🌟 Key Architecture & Capabilities
+## Key Architecture & Capabilities
 
-- **🔐 Cryptographic Scoped Allowances:** Time-bounded, maximum-spend capped allowances stored in Soroban smart contracts with designated routing rules.
-- **⚡ Sub-Cent Real-Time Streaming:** Sub-second payment calculations for pay-as-you-prompt inference fees in native Circle USDC on Stellar.
-- **🛡️ Proof-of-Task Escrow:** Decentralized SHA-256 output verification ensuring funds are only released when verifiable outputs are delivered.
-- **🔄 Autonomous State TTL Keeper:** Continuous Soroban ledger monitoring and automated rent extension preventing state archival freeze.
-- **🧬 Autonomous Cognitive Organism (AIMA Kernel):** Full Russell & Norvig closed-loop learning agent with episodic memory (`.agent_memory.json`), Sutton's $\epsilon$-greedy policy reinforcement, and Rodney Brooks' Layer 0 subsumption survival reflex.
-- **💎 Zero-Loss Atomic Micro-Arbitrage:** Circular `PathPaymentStrictSend` execution on Stellar Protocol 30 with strict `destMin` ledger protection — ensuring 0 principal loss on market slippage.
-- **🌐 RFC 9110 HTTP 402 Stellar Gateway:** Production-grade 2-line middleware providing pay-per-query data monetization with real on-chain Horizon RPC settlement verification and double-spending replay defense.
+- **Cryptographic Scoped Allowances:** Time-bounded, maximum-spend capped allowances stored in Soroban smart contracts (`contracts/agentrail/src/lib.rs`) with designated routing rules.
+- **Sub-Cent Real-Time Streaming:** Deterministic payment calculations (`micro-stream.ts`) for pay-as-you-query API and inference usage in native XLM/USDC on Stellar.
+- **Proof-of-Task Escrow:** SHA-256 output commitment custody (`conditional-escrow.ts` & Soroban contract escrow) ensuring funds only release when verifiable commitments match.
+- **Autonomous State TTL Keeper:** Soroban ledger monitoring and rent extension calculator (`ttl-keeper.ts`) preventing state archival freeze.
+- **Zero-Loss Circular PathPayment Execution:** Circular `PathPaymentStrictSend` executor (`live-execution-engine.ts`) with strict `destMin` ledger protection on Stellar DEX.
+- **HTTP 402 Stellar Gateway:** Express-compatible middleware (`x402-gateway.ts` / `x402-pipeline.ts`) enforcing on-chain Horizon/RPC settlement verification and nonce replay protection.
+- **AXIS CLOB DEX & Reflector Guards:** Real AXIS Mainnet ticker ingestion & slippage guards (`axis-clob-provider.ts`) and staleness/deviation checks (`reflector-oracle-adapter.ts`).
 
 ---
 
-## ⏱️ 5-Minute Quickstart
+## 5-Minute Quickstart
 
-Clone the repository and run the test suite locally:
+Clone the repository and run the TypeScript + Rust verification suites locally:
 
 ```bash
 git clone https://github.com/SorobanAgents/agentrail.git
@@ -135,15 +130,16 @@ cd agentrail
 npm install
 npm test
 npm run build
+cd contracts/agentrail && cargo test
 ```
 
 ---
 
-## 🤖 MCP Server (Model Context Protocol)
+## MCP Server (Model Context Protocol)
 
-AgentRail includes an official Model Context Protocol (MCP) server for **Claude Desktop**, **Cursor**, **Windsurf**, and autonomous multi-agent environments.
+AgentRail includes a Model Context Protocol (MCP) stdio server for **Claude Desktop**, **Cursor**, **Windsurf**, and autonomous agent runtimes.
 
-### 📦 1-Line Config for Claude Desktop & Cursor
+### 1-Line Config for Claude Desktop & Cursor
 Add this to your `claude_desktop_config.json` or Cursor MCP settings:
 
 ```json
@@ -157,16 +153,16 @@ Add this to your `claude_desktop_config.json` or Cursor MCP settings:
 }
 ```
 
-### 🛠️ Exposed Autonomous MCP Tools:
-- `agentrail_spend`: Stream cryptographically authorized sub-cent spends.
-- `agentrail_oracle_rate`: Live Stellar/Soroban Reflector oracle feeds and spread checks.
-- `agentrail_x402_challenge`: Generate and verify HTTP 402 micro-payment headers.
+### Exposed MCP Tools (`src/cli/mcp-stdio.ts`):
+- `agentrail_discover_services` / `agentrail_register_service`: Service discovery and registration in `AgentRegistry`.
+- `agentrail_evaluate_spend`: Pre-flight scoped-allowance budget, epoch, and address-poisoning check.
+- `agentrail_settle_x402_challenge`: Verify and settle an HTTP 402 challenge nonce/payment payload.
 - `agentrail_swarm_node_status`: Query hierarchical sub-agent delegation nodes on [`soroban-swarm-allowance`](https://github.com/SorobanAgents/soroban-swarm-allowance).
-- `agentrail_inference_escrow_status`: Query zero-exposure Ed25519 AI inference escrows on [`soroban-inference-escrow`](https://github.com/SorobanAgents/soroban-inference-escrow).
+- `agentrail_inference_escrow_status`: Query Ed25519 attested AI inference escrows on [`soroban-inference-escrow`](https://github.com/SorobanAgents/soroban-inference-escrow).
 - `agentrail_profit_vault_status`: Query atomic post-condition Profit-Invariant Vault state on [`soroban-profit-invariant-vault`](https://github.com/SorobanAgents/soroban-profit-invariant-vault).
-- `agentrail_hustle_30min_audit`: Run 30-min balance growth diagnostic and trigger anti-stagnation directives.
-- `agentrail_hustle_dispatch_fleet`: Deploy 24-agent autonomous earning fleet across 4 high-yield sectors.
-- `agentrail_sep50_badge`: Verify or issue soulbound reputation badges.
+- `agentrail_get_oracle_price`: Read oracle asset feed status with staleness & deviation guards (`ReflectorOracleAdapter`).
+- `agentrail_issue_agent_badge`: Issue non-transferable verification credential metadata (`AgentBadgeIssuer`).
+- `agentrail_sentinel_audit`: Pre-flight transaction memo injection scan, address format check, and single-tx cap validation.
 
 ---
 
@@ -259,12 +255,13 @@ Beyond simulated sandbox runs, AgentRail features real on-chain pipeline spend s
 
 ---
 
-## 🌊 Stellar Drips Wave Program
+## Stellar Drips Wave Program
 
 AgentRail participates in the **Stellar Drips Wave Program**.
 
-- **Application Checklist & Bounty Queue:** See [`DRIPS_WAVE.md`](DRIPS_WAVE.md) for initial scoped tasks.
 - **Contributor Guidelines:** See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- **Security Policy:** See [`SECURITY.md`](SECURITY.md).
+- **Release History:** See [`CHANGELOG.md`](CHANGELOG.md).
 - **On-Chain Claim:** Compliant [`FUNDING.json`](FUNDING.json) at repo root.
 
 ---
