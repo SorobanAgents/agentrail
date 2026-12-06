@@ -263,6 +263,7 @@ AgentRail participates in the **Stellar Drips Wave Program**.
 - **Security Policy:** See [`SECURITY.md`](SECURITY.md).
 - **Release History:** See [`CHANGELOG.md`](CHANGELOG.md).
 - **On-Chain Claim:** Compliant [`FUNDING.json`](FUNDING.json) at repo root.
+- **Discord Community (`Sparky SorobanAgents`):** [https://discord.gg/NJKWyQ97AV](https://discord.gg/NJKWyQ97AV) (`#agentrail`, `#wave-issues`, `#dev-help`)
 
 ---
 
