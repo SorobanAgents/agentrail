@@ -12,12 +12,34 @@ import { buildSpendReceipt, hashReceipt } from "./receipts.js";
 
 export const MAX_FUTURE_TIMESTAMP_SKEW_SECONDS = 60;
 
+export const STROOPS_PER_UNIT = 10_000_000n;
+
+export interface TokenChallengeOptions {
+  assetCode?: string;
+  tokenContractId?: string;
+  issuer?: string;
+}
+
+export const WELL_KNOWN_TOKENS: Record<string, { assetCode: string; tokenContractId: string; issuer?: string }> = {
+  USDC: {
+    assetCode: "USDC",
+    tokenContractId: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+    issuer: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+  },
+  EURC: {
+    assetCode: "EURC",
+    tokenContractId: "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6WQLSX",
+    issuer: "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+  },
+};
+
 export const PaymentChallengeSchema = z.object({
   status: z.literal(402),
   network: z.enum(["stellar:pubnet", "stellar:testnet"]),
   destination: z.string().regex(/^G[A-Z2-7]{55}$/),
-  amountStroops: z.string(),
-  asset: z.string().default("USDC"),
+  amountStroops: z.string().regex(/^[1-9]\d*$/),
+  asset: z.string().min(1).max(12).default("USDC"),
+  tokenContractId: z.string().regex(/^C[A-Z2-7]{55}$/).optional(),
   issuer: z.string().optional(),
   nonce: z.string(),
   expiresAt: z.number().int(),
@@ -29,6 +51,8 @@ export const PaymentAuthorizationHeaderSchema = z.object({
   payerPublicKey: z.string().regex(/^G[A-Z2-7]{55}$/),
   destination: z.string().regex(/^G[A-Z2-7]{55}$/).optional(),
   amountStroops: z.string().regex(/^\d+$/),
+  asset: z.string().min(1).max(12).optional(),
+  tokenContractId: z.string().regex(/^C[A-Z2-7]{55}$/).optional(),
   nonce: z.string().min(1),
   timestamp: z.number().int().positive(),
   signature: z.string().optional(),
@@ -39,7 +63,7 @@ export type PaymentAuthorizationHeader = z.infer<typeof PaymentAuthorizationHead
 
 export interface GatewayVerificationResult {
   ok: boolean;
-  code: "AUTHORIZED" | "PAYMENT_REQUIRED" | "INVALID_NONCE" | "EXPIRED_CHALLENGE" | "UNDERPAID";
+  code: "AUTHORIZED" | "PAYMENT_REQUIRED" | "INVALID_NONCE" | "EXPIRED_CHALLENGE" | "UNDERPAID" | "TOKEN_MISMATCH";
   receiptHash?: string;
   error?: string;
 }
@@ -64,7 +88,8 @@ export class X402Gateway {
   public createChallenge(
     details = "AgentRail x402 Micropayment Required",
     customStroops?: bigint,
-    ttlSeconds = 300 // 5 minutes validity
+    ttlSeconds = 300, // 5 minutes validity
+    tokenOptions?: TokenChallengeOptions
   ): PaymentChallenge {
     // Memory leak protection: periodically prune expired nonces (MiroFish Pillar 10)
     if (this.activeChallenges.size > 1000) {
@@ -79,13 +104,23 @@ export class X402Gateway {
     const nonce = randomBytes(16).toString("hex");
 
     const expiresAt = Math.floor(Date.now() / 1000) + ttlSeconds;
+    const amount = customStroops ?? this.defaultPriceStroops;
+    if (amount <= 0n) {
+      throw new Error("Challenge amountStroops must be a positive 7-decimal stroop integer");
+    }
+    const assetCode = (tokenOptions?.assetCode || "USDC").trim().toUpperCase();
+    const wellKnown = WELL_KNOWN_TOKENS[assetCode];
+    const resolvedContractId = tokenOptions?.tokenContractId || wellKnown?.tokenContractId || this.tokenContractId;
+    const resolvedIssuer = tokenOptions?.issuer ?? wellKnown?.issuer;
+
     const challenge: PaymentChallenge = {
       status: 402,
       network: this.network,
       destination: this.destinationWallet,
-      amountStroops: (customStroops || this.defaultPriceStroops).toString(),
-      asset: "USDC",
-      issuer: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      amountStroops: amount.toString(),
+      asset: assetCode,
+      tokenContractId: resolvedContractId,
+      ...(resolvedIssuer ? { issuer: resolvedIssuer } : {}),
       nonce,
       expiresAt,
       details,
@@ -107,7 +142,7 @@ export class X402Gateway {
       return { ok: false, code: "PAYMENT_REQUIRED", error: "Malformed payment authorization header" };
     }
 
-    const { txHash, payerPublicKey, destination, amountStroops, nonce, timestamp } = parsed.data;
+    const { txHash, payerPublicKey, destination, amountStroops, asset, tokenContractId, nonce, timestamp } = parsed.data;
 
     // Check challenge existence & expiry
     const challenge = this.activeChallenges.get(nonce);
@@ -134,6 +169,23 @@ export class X402Gateway {
         ok: false,
         code: "PAYMENT_REQUIRED",
         error: "Payment destination does not match challenge recipient",
+      };
+    }
+
+    if (asset !== undefined && asset.toUpperCase() !== challenge.asset.toUpperCase()) {
+      return {
+        ok: false,
+        code: "TOKEN_MISMATCH",
+        error: `Payment asset '${asset}' does not match required challenge asset '${challenge.asset}'`,
+      };
+    }
+
+    const expectedContractId = challenge.tokenContractId || this.tokenContractId;
+    if (tokenContractId !== undefined && tokenContractId !== expectedContractId) {
+      return {
+        ok: false,
+        code: "TOKEN_MISMATCH",
+        error: "Payment tokenContractId does not match required Soroban SAC contract",
       };
     }
 
@@ -171,7 +223,7 @@ export class X402Gateway {
         remainingStroops: 0n,
       },
       {
-        contractId: this.tokenContractId,
+        contractId: expectedContractId,
         txHash: normalizedTxHash,
       }
     );
