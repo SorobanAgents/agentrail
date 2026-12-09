@@ -153,6 +153,9 @@ Add this to your `claude_desktop_config.json` or Cursor MCP settings:
 }
 ```
 
+
+> **Production Linux Deployment:** See the [Hardened systemd Deployment Guide](docs/deployment/systemd-guide.md) for running the AgentRail MCP Server as a background daemon with `EnvironmentFile` secrets and `journald` logging.
+
 ### Exposed MCP Tools (`src/cli/mcp-stdio.ts`):
 - `agentrail_discover_services` / `agentrail_register_service`: Service discovery and registration in `AgentRegistry`.
 - `agentrail_evaluate_spend`: Pre-flight scoped-allowance budget, epoch, and address-poisoning check.
