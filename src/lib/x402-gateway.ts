@@ -6,11 +6,47 @@
  * or dataset with Circle USDC on Stellar without human checkout flows.
  */
 
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { buildSpendReceipt, hashReceipt } from "./receipts.js";
 
 export const MAX_FUTURE_TIMESTAMP_SKEW_SECONDS = 60;
+
+export interface X402GatewayConfig {
+  webhookUrl?: string;
+  webhookSecret?: string;
+  webhookMaxAttempts?: number;
+  webhookBaseDelayMs?: number;
+  webhookFetch?: typeof fetch;
+}
+
+export interface SettlementWebhookPayload {
+  event: "x402.payment.settled";
+  network: "stellar:pubnet" | "stellar:testnet";
+  destination: string;
+  payerPublicKey: string;
+  amountStroops: string;
+  asset: string;
+  tokenContractId: string;
+  txHash: string;
+  nonce: string;
+  receiptHash: string;
+  settledAt: number;
+}
+
+export function signWebhookPayload(rawBody: string, secret: string): string {
+  return "sha256=" + createHmac("sha256", secret).update(rawBody, "utf8").digest("hex");
+}
+
+export function verifyWebhookSignature(rawBody: string, signature: string, secret: string): boolean {
+  if (!signature || !secret) return false;
+  const expected = signWebhookPayload(rawBody, secret);
+  const sigBuf = Buffer.from(signature, "utf8");
+  const expBuf = Buffer.from(expected, "utf8");
+  if (sigBuf.length !== expBuf.length) return false;
+  return timingSafeEqual(sigBuf, expBuf);
+}
+
 
 export const PaymentChallengeSchema = z.object({
   status: z.literal(402),
@@ -48,14 +84,45 @@ export class X402Gateway {
   private activeChallenges: Map<string, PaymentChallenge> = new Map();
   private processedTransactions: Set<string> = new Set();
   public readonly tokenContractId: string;
+  public readonly config: X402GatewayConfig;
+  public lastWebhookDelivery?: Promise<boolean>;
 
   constructor(
     private readonly destinationWallet: string,
     private readonly defaultPriceStroops: bigint,
     private readonly network: "stellar:pubnet" | "stellar:testnet" = "stellar:pubnet",
-    tokenContractId = "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    tokenContractId = "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+    config: X402GatewayConfig = {}
   ) {
     this.tokenContractId = tokenContractId;
+    this.config = config;
+  }
+
+  private async dispatchSettlementWebhook(payload: SettlementWebhookPayload): Promise<boolean> {
+    const { webhookUrl, webhookSecret } = this.config;
+    if (!webhookUrl) return false;
+
+    const maxAttempts = Math.min(Math.max(this.config.webhookMaxAttempts ?? 3, 1), 5);
+    const baseDelayMs = Math.max(this.config.webhookBaseDelayMs ?? 250, 0);
+    const fetchFn = this.config.webhookFetch ?? globalThis.fetch;
+    const rawBody = JSON.stringify(payload);
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (webhookSecret) {
+      headers["X-AgentRail-Signature"] = signWebhookPayload(rawBody, webhookSecret);
+    }
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const res = await fetchFn(webhookUrl, { method: "POST", headers, body: rawBody });
+        if (res.ok) return true;
+      } catch {
+        // retry
+      }
+      if (attempt < maxAttempts && baseDelayMs > 0) {
+        await new Promise((r) => setTimeout(r, baseDelayMs * Math.pow(2, attempt - 1)));
+      }
+    }
+    return false;
   }
 
   /**
@@ -177,6 +244,22 @@ export class X402Gateway {
     );
 
     const receiptHash = hashReceipt(receipt);
+
+    if (this.config.webhookUrl) {
+      this.lastWebhookDelivery = this.dispatchSettlementWebhook({
+        event: "x402.payment.settled",
+        network: this.network,
+        destination: this.destinationWallet,
+        payerPublicKey,
+        amountStroops,
+        asset: challenge.asset,
+        tokenContractId: this.tokenContractId,
+        txHash: normalizedTxHash,
+        nonce,
+        receiptHash,
+        settledAt: now,
+      });
+    }
 
     return {
       ok: true,
