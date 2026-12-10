@@ -8,63 +8,22 @@
 [![Stellar Testnet: Deployed](https://img.shields.io/badge/Stellar%20Testnet-CAXELKBY...-00D4B2.svg?logo=stellar)](https://stellar.expert/explorer/testnet/contract/CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ)
 [![TypeScript: Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6.svg)](tsconfig.json)
 
-**Autonomous AI Agent Scoped-Allowance & Micro-Settlement Protocol on Stellar & Soroban.**
+**AgentRail is a programmable spending account for AI agents on Stellar & Soroban: set a budget, scope permissions, and let agents pay APIs without exposing the treasury key.**
 
-AgentRail provides non-custodial scoped spending allowances, HTTP 402 micropayments, Proof-of-Task escrow, and Soroban smart-contract adapters for autonomous AI agents — **without exposing master private keys or requiring interactive wallet popups**.
-
-> **Live Testnet Simulator:** [https://sorobanagents.github.io/agentrail/](https://sorobanagents.github.io/agentrail/)  
-> **10-Minute Reviewer Guide:** [`docs/FOR-REVIEWERS.md`](docs/FOR-REVIEWERS.md) · **Evidence Index:** [`EVIDENCE.md`](EVIDENCE.md)  
-> **SCF Activation Proposal:** [`SCF_ACTIVATION_PROPOSAL.md`](SCF_ACTIVATION_PROPOSAL.md) · **Security Policy:** [`SECURITY.md`](SECURITY.md)
+> **5-Minute Reviewer Guide:** [`docs/FOR-REVIEWERS.md`](docs/FOR-REVIEWERS.md) · **Full On-Chain Evidence:** [`EVIDENCE.md`](EVIDENCE.md) · **Live Simulator:** [sorobanagents.github.io/agentrail](https://sorobanagents.github.io/agentrail/) · **Security Policy:** [`SECURITY.md`](SECURITY.md)
 
 ---
 
-## 🌐 Live Stellar Public Mainnet Settlement & Audit Attestation
+## 📊 Verification & Audit Status
 
-AgentRail's autonomous agent spend settlement and receipt attestation are live on **Stellar Public Mainnet** (Protocol 30):
-
-| Item | Network / Value | Independent Verification Link |
+| Layer | Status | Independent Verification |
 | :--- | :--- | :--- |
-| **Agent Keypair** | Stellar Public Mainnet | [`GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY`](https://stellar.expert/explorer/public/account/GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY) |
-| **Live Atomic Circular Arbitrage Tx** | Stellar Public Mainnet | [`9db7bfb9cb099faa781c3ef1fcb785c7414d35a6b4172c198d26a65b7a31e411`](https://stellar.expert/explorer/public/tx/9db7bfb9cb099faa781c3ef1fcb785c7414d35a6b4172c198d26a65b7a31e411) (`0.2000000` $\to$ `0.2000300 XLM`, 4-hop DEX PathPaymentStrictSend) |
-| **x402 Mainnet Payment Verification Tx** | Stellar Public Mainnet | [`501219e2ed27683032d608ad375e537bf9e682bc1a28f1fbe7ae6f6488b0bcd9`](https://stellar.expert/explorer/public/tx/501219e2ed27683032d608ad375e537bf9e682bc1a28f1fbe7ae6f6488b0bcd9) (Ledger #65755025) |
-| **Mainnet Settlement Tx** | Stellar Public Mainnet | [`1afd4afb9df3857466f70c09b8b5cabc514ac69c9aa1df316cf2168c5c72dcbb`](https://stellar.expert/explorer/public/tx/1afd4afb9df3857466f70c09b8b5cabc514ac69c9aa1df316cf2168c5c72dcbb) |
-| **SEP-50 & Oracle Attestation Tx** | Stellar Public Mainnet | [`288f54bc6a2801c9357e0e21138420bdadedfcff76573c4e1c960c777c102f6a`](https://stellar.expert/explorer/public/tx/288f54bc6a2801c9357e0e21138420bdadedfcff76573c4e1c960c777c102f6a) |
-| **ARBADGE Mainnet SAC Deployment** | Stellar Public Mainnet | [`38c160ebad0871362876930a04d11798891eb583780efee9bb791c9f4ddfd498`](https://stellar.expert/explorer/public/tx/38c160ebad0871362876930a04d11798891eb583780efee9bb791c9f4ddfd498) |
-| **Mainnet SAC Contract ID** | Soroban Public Mainnet | [`CAQ3JEA3WWTQAOT7MSPHU2EYRKVOT4DIL2LIQCPOFRRJUP47YCZAPR2D`](https://stellar.expert/explorer/public/contract/CAQ3JEA3WWTQAOT7MSPHU2EYRKVOT4DIL2LIQCPOFRRJUP47YCZAPR2D) |
+| **Soroban Smart Contract (Testnet)** | Deployed (`v0.2.0`) | [`CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ`](https://stellar.expert/explorer/testnet/contract/CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ) |
+| **Stellar Mainnet Tx Proofs** | Verified settlement & x402 txs | [`GBHM5SCH...`](https://stellar.expert/explorer/public/account/GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY) · full tx index in [`EVIDENCE.md`](EVIDENCE.md) |
+| **@x402/stellar v2 Wire Compat** | Supported (`exact`, `stellar:testnet`/`pubnet`) | Tested against Rumble Fish `stellar-x402` & ROZO `mpp-router` |
+| **Smart-Contract Security Audit** | **Pre-Audit (Unaudited)** | Rust `cargo test` + TS `vitest` + CI `security:check`; 3rd-party audit planned before mainnet custody |
 
-| **Protocol Version** | Mainnet | **Protocol 30 (Bell)** — CAP-84 Muxed & CAP-87 Quantum resistant |
-| **Reflector Oracle Guard** | Live Multi-Asset | Dynamic staleness & circuit-breaker protection (XLM/USD $0.52 validated) |
-| **SEP-50 Agent Badge Memo** | Public Ledger | `sep50-agt-fcb13755fdd4f1c1` (DIAMOND Tier, 99/100 Reputation, Soulbound) |
-| **XOXNO Showcase ID** | Verified Marketplace | `sep50-agt-fcb13755fdd4f1c1` (20 BPS Royalty to `GBHRSZLBJNR32ERCZT6PE3HJVVQGXT5KWQXGL5SVEPJXUQUDXSDBCWVE`) |
-
-| **Receipt Content SHA-256** | Hex Digest | `2fd862b3b23d9d84d62fe139aa9d96f35b96b844a61f5f8e6e7ca6dd95a15238` |
-| **Immutable IPFS CID** | Pinata Gateway | [`QmdJowsxyyDjv8UxwgceawgpZN4zsDUDaKeSiqDpQX3p8a`](https://gateway.pinata.cloud/ipfs/QmdJowsxyyDjv8UxwgceawgpZN4zsDUDaKeSiqDpQX3p8a) |
-| **Nirium Independent Proof** | Open Verification | [`https://nirium.xyz/verify?cid=QmdJowsxyyDjv8UxwgceawgpZN4zsDUDaKeSiqDpQX3p8a`](https://nirium.xyz/verify?cid=QmdJowsxyyDjv8UxwgceawgpZN4zsDUDaKeSiqDpQX3p8a) |
-| **Ecosystem Attestation** | Nirium Protocol | Cited in [`nirium-protocol/nirium` EVIDENCE.md](https://github.com/nirium-protocol/nirium/blob/main/EVIDENCE.md) lines 75–76 & 99–100 |
-
----
-
-## 🪐 Live Soroban Testnet Deployment (v0.2.0 — Real SAC Transfers & Proof-of-Task Escrow)
-
-The upgraded AgentRail v0.2.0 Core Smart Contract (`contracts/agentrail/src/lib.rs`) executes real SEP-41 Native XLM SAC `transfer_from` scoped allowances, SHA-256 `Proof-of-Task` conditional escrow custody, and atomic 20 bps treasury routing on **Stellar Testnet** (`31.18 KB` optimized WASM):
-
-| Parameter | On-Chain Verification |
-| :--- | :--- |
-| **Network** | Stellar Testnet (`Test SDF Network ; September 2015`) |
-| **Contract ID (v0.2.0)** | [`CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ`](https://stellar.expert/explorer/testnet/contract/CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ) |
-| **Settlement Token (Native XLM SAC)** | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
-| **Treasury Address** | [`GDDJH64X5VEXI7UWZMJA3YUG7ANYHKRRRFHLD2SF5OWEETNFBVYMRXZT`](https://stellar.expert/explorer/testnet/account/GDDJH64X5VEXI7UWZMJA3YUG7ANYHKRRRFHLD2SF5OWEETNFBVYMRXZT) |
-| **Protocol Monetization Fee** | `20 bps` (0.20% per spend / escrow settlement) |
-| **WASM Hash (SHA-256)** | `7a991eb64115be6e77d630345526e3fbc0090a38db3e1db8904905b871338b7c` |
-| **WASM Upload Tx** | [`4822ac818aefd117368d73a619d1f95295b4f17a046747163c0580ea2ac20285`](https://stellar.expert/explorer/testnet/tx/4822ac818aefd117368d73a619d1f95295b4f17a046747163c0580ea2ac20285) |
-| **Contract Creation Tx** | [`a3693f1179066e3ba9b57f24204ded6443b43c622f404adfce80976abb72fe9e`](https://stellar.expert/explorer/testnet/tx/a3693f1179066e3ba9b57f24204ded6443b43c622f404adfce80976abb72fe9e) |
-| **Initialization Tx** | [`5523fc9b7e03f7a512d6e61d3144ca149a0b5bf37d039cf8eff5536e3742e25d`](https://stellar.expert/explorer/testnet/tx/5523fc9b7e03f7a512d6e61d3144ca149a0b5bf37d039cf8eff5536e3742e25d) |
-| **Live SAC `execute_spend` Tx** | [`1bfee0c61b555300429cb022a6cdc1d9fef5b0db5200c142b2e77e1d44f8444d`](https://stellar.expert/explorer/testnet/tx/1bfee0c61b555300429cb022a6cdc1d9fef5b0db5200c142b2e77e1d44f8444d) (`0.998 XLM` to dest + `0.002 XLM` fee split) |
-| **Live Escrow Lock (`2.00 XLM`) Tx** | [`445133c507ad89e42fb54028201950a1a3ddb07a3659edc619f3e2efaa080d8e`](https://stellar.expert/explorer/testnet/tx/445133c507ad89e42fb54028201950a1a3ddb07a3659edc619f3e2efaa080d8e) |
-| **Live SHA-256 Escrow Release Tx** | [`77ef228d294b9d58f70dc518815fa28c863922b3a5fe925802221339939b45ad`](https://stellar.expert/explorer/testnet/tx/77ef228d294b9d58f70dc518815fa28c863922b3a5fe925802221339939b45ad) (`Error #14` verified on forged preimage) |
-| **Deployer Address** | `GDQZK73NVQCDJTTUMOOLF7IZ55IY4GS2TF6SNE7P7DVJ7XWICYAGJJA5` |
-| **Soroban SDK Version** | `27.0.2` (Target: `wasm32v1-none`) |
-| **Legacy v0.1.0 Contract** | [`CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6`](https://stellar.expert/explorer/testnet/contract/CBSWWN2CLUPW4VLYTGVJTT4XWXKF6LLJFQXEC7KK2KTAW3A26WIBZIN6) |
+*(Detailed Mainnet/Testnet transaction hashes, IPFS CIDs, and Nirium receipt proofs are catalogued in [`EVIDENCE.md`](EVIDENCE.md).)*
 
 ---
 
