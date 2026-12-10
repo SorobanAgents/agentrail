@@ -241,6 +241,12 @@
                   },
                   {
                     "key": {
+                      "symbol": "allowed_destination"
+                    },
+                    "val": "void"
+                  },
+                  {
+                    "key": {
                       "symbol": "max_stroops"
                     },
                     "val": {
@@ -253,6 +259,14 @@
                     },
                     "val": {
                       "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDR4"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "per_tx_limit"
+                    },
+                    "val": {
+                      "i128": "10000000"
                     }
                   },
                   {

@@ -2,7 +2,16 @@
 
 All notable changes to `@sparkysolutions/agentrail` are documented here.
 
-## Unreleased (Wave #12 / Audit Cleanup)
+## Unreleased (Wave #12 / Security Hardening)
+- **Smart Contract Security Hardening (`contracts/agentrail/src/lib.rs`, `AR-01`–`AR-11`):**
+  - `AR-01`: Bound `TaskEscrow` to `assigned_worker` at lock time and enforced `worker == escrow.assigned_worker` + `assigned_worker.require_auth()` on release to prevent proof front-running.
+  - `AR-02`: Prevented `grant_allowance` from overwriting existing records (`AllowanceAlreadyExists`); added `update_allowance` preserving `spent_stroops` with `AllowanceBelowSpent` guard.
+  - `AR-03`: Added `allowed_destination: Option<Address>` and `per_tx_limit` to `ScopedAllowance` via `grant_scoped_allowance` (`DestinationNotAllowed`, `PerTxLimitExceeded`).
+  - `AR-04`: Added `extend_ttl` (`bump_instance` / `bump_persistent`) across allowance and escrow writes.
+  - `AR-05`: Enforced `admin.require_auth()` in `initialize`.
+  - `AR-06`–`AR-10`: Documented intentional emergency-pause refund availability, added checked fee arithmetic (`ArithmeticOverflow`), past-expiry rejection on grant/update, `timestamp == deadline` boundary tests, and richer spend/escrow event fields (`remaining_stroops`).
+  - `AR-11`: Added explicit `mock_auths` negative authorization tests without `mock_all_auths()`.
+- **@x402/stellar v2 Interoperability (`src/lib/x402-v2.ts`):** Added native `payment-required` / `Payment-Signature` helpers and `STELLAR_USDC_SAC` constants (`stellar:pubnet` & `stellar:testnet`).
 - Removed experimental/in-memory conceptual pipeline modules (`AgentBeacon`, `AgentCloak`, `AgentCredit`, `AgentDePIN`, `AgentHustle`, `AgentPass`, `AgentSub`, `AgentSurfer`, `AutonomousOrganismKernel`) and placeholder CI workflows to keep the repository strictly focused on verified Soroban contracts, MCP tooling, x402 settlement, and real ecosystem integrations.
 - Cleaned `src/cli/mcp-stdio.ts` to expose only verified MCP tools (`agentrail_discover_services`, `agentrail_register_service`, `agentrail_evaluate_spend`, `agentrail_settle_x402_challenge`, `agentrail_swarm_node_status`, `agentrail_inference_escrow_status`, `agentrail_profit_vault_status`, `agentrail_get_oracle_price`, `agentrail_issue_agent_badge`, `agentrail_sentinel_audit`).
 - Clarified oracle reference-price behavior and badge metadata wording; added root `SECURITY.md`, `.env.example`, and updated `SCF_ACTIVATION_PROPOSAL.md`.

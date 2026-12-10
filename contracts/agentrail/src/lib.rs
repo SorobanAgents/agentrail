@@ -27,6 +27,8 @@ pub enum Error {
     AllowanceAlreadyExists = 17,
     AllowanceBelowSpent = 18,
     ArithmeticOverflow = 19,
+    DestinationNotAllowed = 20,
+    PerTxLimitExceeded = 21,
 }
 
 #[contracttype]
@@ -34,7 +36,9 @@ pub enum Error {
 pub struct ScopedAllowance {
     pub owner: Address,
     pub agent: Address,
+    pub allowed_destination: Option<Address>,
     pub max_stroops: i128,
+    pub per_tx_limit: i128,
     pub spent_stroops: i128,
     pub valid_until: u64,
     pub active: bool,
@@ -247,8 +251,8 @@ impl AgentRailContract {
     }
 
     /// Grant a new scoped allowance from a human owner to an autonomous AI agent keypair.
-    /// Fails with `AllowanceAlreadyExists` if a record already exists; use `update_allowance` to adjust caps
-    /// without resetting `spent_stroops`.
+    /// Defaults to unrestricted destination and `per_tx_limit = max_stroops`; use `grant_scoped_allowance`
+    /// to pin an explicit destination and per-transaction cap.
     pub fn grant_allowance(
         env: Env,
         owner: Address,
@@ -256,9 +260,24 @@ impl AgentRailContract {
         max_stroops: i128,
         valid_until: u64,
     ) -> Result<(), Error> {
+        Self::grant_scoped_allowance(env, owner, agent, None, max_stroops, max_stroops, valid_until)
+    }
+
+    /// Grant a new destination-pinned and per-transaction-capped scoped allowance.
+    /// Fails with `AllowanceAlreadyExists` if a record already exists; use `update_allowance` to adjust caps
+    /// without resetting `spent_stroops`.
+    pub fn grant_scoped_allowance(
+        env: Env,
+        owner: Address,
+        agent: Address,
+        allowed_destination: Option<Address>,
+        max_stroops: i128,
+        per_tx_limit: i128,
+        valid_until: u64,
+    ) -> Result<(), Error> {
         owner.require_auth();
 
-        if max_stroops <= 0 {
+        if max_stroops <= 0 || per_tx_limit <= 0 || per_tx_limit > max_stroops {
             return Err(Error::InvalidAmount);
         }
         if valid_until <= env.ledger().timestamp() {
@@ -273,7 +292,9 @@ impl AgentRailContract {
         let allowance = ScopedAllowance {
             owner: owner.clone(),
             agent: agent.clone(),
+            allowed_destination: allowed_destination.clone(),
             max_stroops,
+            per_tx_limit,
             spent_stroops: 0,
             valid_until,
             active: true,
@@ -285,7 +306,7 @@ impl AgentRailContract {
 
         env.events().publish(
             (ALLOWANCE_EVENT, symbol_short!("grant")),
-            (owner, agent, max_stroops, valid_until),
+            (owner, agent, allowed_destination, max_stroops, per_tx_limit, valid_until),
         );
 
         Ok(())
@@ -371,6 +392,12 @@ impl AgentRailContract {
             return Err(Error::AllowanceExpired);
         }
 
+        if let Some(ref pinned_dest) = allowance.allowed_destination {
+            if &destination != pinned_dest {
+                return Err(Error::DestinationNotAllowed);
+            }
+        }
+
         let new_spent = allowance
             .spent_stroops
             .checked_add(amount)
@@ -378,6 +405,10 @@ impl AgentRailContract {
         if new_spent > allowance.max_stroops {
             return Err(Error::AllowanceExceeded);
         }
+        if amount > allowance.per_tx_limit {
+            return Err(Error::PerTxLimitExceeded);
+        }
+        let remaining_stroops = allowance.max_stroops - new_spent;
 
         let token_addr = Self::require_token(&env)?;
         let (net_amount, fee_amount, treasury_opt) = Self::compute_fee_split(&env, amount)?;
@@ -395,7 +426,7 @@ impl AgentRailContract {
 
         env.events().publish(
             (SPEND_EVENT, symbol_short!("exec")),
-            (owner.clone(), agent, destination, net_amount, fee_amount),
+            (owner.clone(), agent, destination, net_amount, fee_amount, remaining_stroops),
         );
 
         if fee_amount > 0 {

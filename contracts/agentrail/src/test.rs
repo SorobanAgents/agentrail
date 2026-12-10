@@ -2,8 +2,8 @@
 
 use super::*;
 use soroban_sdk::{
-    testutils::{Address as _, Ledger},
-    token, Address, Bytes, BytesN, Env, String,
+    testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
+    token, Address, Bytes, BytesN, Env, IntoVal, String,
 };
 
 fn setup_test(
@@ -643,4 +643,170 @@ fn test_initialize_requires_admin_auth() {
 
     // No mock_all_auths() — unauthenticated initialize must panic
     client.initialize(&admin, &token, &treasury, &20);
+}
+
+#[test]
+fn test_grant_scoped_allowance_enforces_destination_and_per_tx_limit() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, admin, token_addr, treasury, owner, agent, destination) = setup_test(&env);
+    let token_client = token::Client::new(&env, &token_addr);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+    client.grant_scoped_allowance(
+        &owner,
+        &agent,
+        &Some(destination.clone()),
+        &20_000_000,
+        &5_000_000,
+        &100_000,
+    );
+
+    // Spend within per_tx_limit to pinned destination succeeds
+    client.execute_spend(&owner, &agent, &destination, &5_000_000);
+    assert_eq!(token_client.balance(&destination), 4_990_000);
+    assert_eq!(client.get_allowance(&owner, &agent).unwrap().spent_stroops, 5_000_000);
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #20)")]
+fn test_scoped_allowance_rejects_unpinned_destination() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, admin, token_addr, treasury, owner, agent, destination) = setup_test(&env);
+    let rogue_dest = Address::generate(&env);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+    client.grant_scoped_allowance(
+        &owner,
+        &agent,
+        &Some(destination),
+        &20_000_000,
+        &5_000_000,
+        &100_000,
+    );
+
+    client.execute_spend(&owner, &agent, &rogue_dest, &1_000_000);
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #21)")]
+fn test_scoped_allowance_rejects_above_per_tx_limit() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, admin, token_addr, treasury, owner, agent, destination) = setup_test(&env);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+    client.grant_scoped_allowance(
+        &owner,
+        &agent,
+        &Some(destination.clone()),
+        &20_000_000,
+        &5_000_000,
+        &100_000,
+    );
+
+    client.execute_spend(&owner, &agent, &destination, &5_000_001);
+}
+
+#[test]
+fn test_escrow_release_succeeds_at_exact_deadline() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, client_addr, worker, _) = setup_test(&env);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+    let preimage = Bytes::from_slice(&env, b"exact-deadline-proof");
+    let expected_hash: BytesN<32> = env.crypto().sha256(&preimage).into();
+    let task_id = symbol_short!("task_dl1");
+
+    client.lock_task_escrow(&client_addr, &task_id, &worker, &expected_hash, &10_000_000, &1_000);
+    env.ledger().set_timestamp(1_000); // timestamp == deadline (inclusive)
+    client.release_task_escrow(&task_id, &worker, &preimage);
+
+    assert_eq!(client.get_task_escrow(&task_id).unwrap().status, EscrowStatus::Released);
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #15)")]
+fn test_escrow_refund_fails_at_exact_deadline() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, client_addr, worker, _) = setup_test(&env);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+    let expected_hash: BytesN<32> = env.crypto().sha256(&Bytes::from_slice(&env, b"dl")).into();
+    let task_id = symbol_short!("task_dl2");
+
+    client.lock_task_escrow(&client_addr, &task_id, &worker, &expected_hash, &10_000_000, &1_000);
+    env.ledger().set_timestamp(1_000); // timestamp == deadline -> not expired for refund
+    client.refund_task_escrow(&task_id);
+}
+
+#[test]
+#[should_panic]
+fn test_release_escrow_rejects_missing_assigned_worker_auth() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, client_addr, worker, attacker) = setup_test(&env);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+    let preimage = Bytes::from_slice(&env, b"auth-graph-check");
+    let expected_hash: BytesN<32> = env.crypto().sha256(&preimage).into();
+    let task_id = symbol_short!("task_auth");
+
+    client.lock_task_escrow(&client_addr, &task_id, &worker, &expected_hash, &10_000_000, &50_000);
+
+    // Clear mock_all_auths by providing only attacker's MockAuth for release_task_escrow
+    client
+        .mock_auths(&[MockAuth {
+            address: &attacker,
+            invoke: &MockAuthInvoke {
+                contract: &client.address,
+                fn_name: "release_task_escrow",
+                args: (task_id.clone(), worker.clone(), preimage.clone()).into_val(&env),
+                sub_invokes: &[],
+            },
+        }])
+        .release_task_escrow(&task_id, &worker, &preimage);
+}
+
+#[test]
+#[should_panic]
+fn test_non_owner_cannot_revoke_allowance_without_mock_all_auths() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, owner, agent, attacker) = setup_test(&env);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+    client.grant_allowance(&owner, &agent, &10_000_000, &50_000);
+
+    client
+        .mock_auths(&[MockAuth {
+            address: &attacker,
+            invoke: &MockAuthInvoke {
+                contract: &client.address,
+                fn_name: "revoke_allowance",
+                args: (owner.clone(), agent.clone()).into_val(&env),
+                sub_invokes: &[],
+            },
+        }])
+        .revoke_allowance(&owner, &agent);
+}
+
+#[test]
+#[should_panic]
+fn test_non_admin_cannot_pause_without_mock_all_auths() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, _, _, attacker) = setup_test(&env);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+
+    client
+        .mock_auths(&[MockAuth {
+            address: &attacker,
+            invoke: &MockAuthInvoke {
+                contract: &client.address,
+                fn_name: "pause",
+                args: ().into_val(&env),
+                sub_invokes: &[],
+            },
+        }])
+        .pause();
 }
