@@ -374,7 +374,7 @@ fn test_spend_negative_amount_fails() {
 }
 
 #[test]
-fn test_regrant_allowance_updates_limits() {
+fn test_update_allowance_preserves_spent_stroops() {
     let env = Env::default();
     env.mock_all_auths();
     let (client, admin, token, treasury, owner, agent, destination) = setup_test(&env);
@@ -383,13 +383,25 @@ fn test_regrant_allowance_updates_limits() {
     client.grant_allowance(&owner, &agent, &10_000_000, &100_000);
     client.execute_spend(&owner, &agent, &destination, &5_000_000);
 
-    // Owner increases allowance to 50 USDC with new expiration
-    client.grant_allowance(&owner, &agent, &50_000_000, &200_000);
+    // Owner increases allowance to 50 USDC via update_allowance; spent_stroops must stay 5_000_000
+    client.update_allowance(&owner, &agent, &50_000_000, &200_000);
 
     let updated = client.get_allowance(&owner, &agent).unwrap();
     assert_eq!(updated.max_stroops, 50_000_000);
-    assert_eq!(updated.spent_stroops, 0);
+    assert_eq!(updated.spent_stroops, 5_000_000);
     assert_eq!(updated.valid_until, 200_000);
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #17)")]
+fn test_duplicate_grant_allowance_fails() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, admin, token, treasury, owner, agent, _) = setup_test(&env);
+
+    client.initialize(&admin, &token, &treasury, &20);
+    client.grant_allowance(&owner, &agent, &10_000_000, &100_000);
+    client.grant_allowance(&owner, &agent, &50_000_000, &200_000);
 }
 
 #[test]
@@ -486,7 +498,7 @@ fn test_lock_and_release_task_escrow_with_sha256_proof() {
     let task_id = symbol_short!("task_001");
 
     let start_client_bal = token_client.balance(&client_addr);
-    client.lock_task_escrow(&client_addr, &task_id, &expected_hash, &25_000_000, &50_000);
+    client.lock_task_escrow(&client_addr, &task_id, &worker, &expected_hash, &25_000_000, &50_000);
 
     assert_eq!(token_client.balance(&client_addr), start_client_bal - 25_000_000);
     assert_eq!(token_client.balance(&client.address), 25_000_000);
@@ -501,7 +513,7 @@ fn test_lock_and_release_task_escrow_with_sha256_proof() {
 
     let settled = client.get_task_escrow(&task_id).unwrap();
     assert_eq!(settled.status, EscrowStatus::Released);
-    assert_eq!(settled.worker, Some(worker));
+    assert_eq!(settled.assigned_worker, worker);
 }
 
 #[test]
@@ -516,7 +528,7 @@ fn test_release_task_escrow_fails_on_invalid_preimage() {
     let expected_hash: BytesN<32> = env.crypto().sha256(&real_preimage).into();
     let task_id = symbol_short!("task_002");
 
-    client.lock_task_escrow(&client_addr, &task_id, &expected_hash, &10_000_000, &50_000);
+    client.lock_task_escrow(&client_addr, &task_id, &worker, &expected_hash, &10_000_000, &50_000);
 
     // Forged output fails with InvalidTaskProof (#14)
     let fake_preimage = Bytes::from_slice(&env, b"forged-output");
@@ -535,7 +547,7 @@ fn test_double_release_task_escrow_fails() {
     let expected_hash: BytesN<32> = env.crypto().sha256(&preimage).into();
     let task_id = symbol_short!("task_003");
 
-    client.lock_task_escrow(&client_addr, &task_id, &expected_hash, &10_000_000, &50_000);
+    client.lock_task_escrow(&client_addr, &task_id, &worker, &expected_hash, &10_000_000, &50_000);
     client.release_task_escrow(&task_id, &worker, &preimage);
 
     // Replay attempt fails with EscrowAlreadySettled (#13)
@@ -545,7 +557,7 @@ fn test_double_release_task_escrow_fails() {
 #[test]
 fn test_refund_task_escrow_after_deadline() {
     let env = Env::default();
-    let (client, admin, token_addr, treasury, client_addr, _, _) = setup_test(&env);
+    let (client, admin, token_addr, treasury, client_addr, worker, _) = setup_test(&env);
     let token_client = token::Client::new(&env, &token_addr);
 
     client.initialize(&admin, &token_addr, &treasury, &20);
@@ -554,7 +566,7 @@ fn test_refund_task_escrow_after_deadline() {
     let task_id = symbol_short!("task_004");
     let start_bal = token_client.balance(&client_addr);
 
-    client.lock_task_escrow(&client_addr, &task_id, &expected_hash, &15_000_000, &1_000);
+    client.lock_task_escrow(&client_addr, &task_id, &worker, &expected_hash, &15_000_000, &1_000);
     assert_eq!(token_client.balance(&client_addr), start_bal - 15_000_000);
 
     // Advance ledger beyond deadline
@@ -570,13 +582,65 @@ fn test_refund_task_escrow_after_deadline() {
 #[should_panic(expected = "Error(Contract, #15)")]
 fn test_refund_task_escrow_before_deadline_fails() {
     let env = Env::default();
-    let (client, admin, token_addr, treasury, client_addr, _, _) = setup_test(&env);
+    let (client, admin, token_addr, treasury, client_addr, worker, _) = setup_test(&env);
 
     client.initialize(&admin, &token_addr, &treasury, &20);
 
     let expected_hash: BytesN<32> = env.crypto().sha256(&Bytes::from_slice(&env, b"target")).into();
     let task_id = symbol_short!("task_005");
 
-    client.lock_task_escrow(&client_addr, &task_id, &expected_hash, &15_000_000, &1_000);
+    client.lock_task_escrow(&client_addr, &task_id, &worker, &expected_hash, &15_000_000, &1_000);
     client.refund_task_escrow(&task_id);
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #3)")]
+fn test_release_task_escrow_blocks_proof_front_running_by_wrong_worker() {
+    let env = Env::default();
+    let (client, admin, token_addr, treasury, client_addr, assigned_worker, attacker) =
+        setup_test(&env);
+
+    client.initialize(&admin, &token_addr, &treasury, &20);
+
+    let preimage = Bytes::from_slice(&env, b"valid-output-leaked-in-transit");
+    let expected_hash: BytesN<32> = env.crypto().sha256(&preimage).into();
+    let task_id = symbol_short!("task_006");
+
+    client.lock_task_escrow(
+        &client_addr,
+        &task_id,
+        &assigned_worker,
+        &expected_hash,
+        &10_000_000,
+        &50_000,
+    );
+
+    // Even with the valid preimage, a different worker cannot front-run and steal payout
+    client.release_task_escrow(&task_id, &attacker, &preimage);
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #5)")]
+fn test_grant_allowance_past_expiry_fails() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, admin, token, treasury, owner, agent, _) = setup_test(&env);
+
+    client.initialize(&admin, &token, &treasury, &20);
+    env.ledger().set_timestamp(10_000);
+    client.grant_allowance(&owner, &agent, &10_000_000, &9_999);
+}
+
+#[test]
+#[should_panic]
+fn test_initialize_requires_admin_auth() {
+    let env = Env::default();
+    let contract_id = env.register(AgentRailContract, ());
+    let client = AgentRailContractClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    let token = Address::generate(&env);
+    let treasury = Address::generate(&env);
+
+    // No mock_all_auths() — unauthenticated initialize must panic
+    client.initialize(&admin, &token, &treasury, &20);
 }
