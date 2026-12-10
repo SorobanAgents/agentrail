@@ -2,7 +2,8 @@
 
 All notable changes to `@sparkysolutions/agentrail` are documented here.
 
-## Unreleased (Wave #12 / Security Hardening)
+## v0.2.1 (Testnet Re-Deploy & Security Hardening)
+- **Hardened Stellar Testnet Contract:** Deployed [`CCRNWAZWLVNPNAZXQNKGUTQC7NYZXSBTAQWDI65WCRDS4APVUHZO2BXL`](https://stellar.expert/explorer/testnet/contract/CCRNWAZWLVNPNAZXQNKGUTQC7NYZXSBTAQWDI65WCRDS4APVUHZO2BXL) (`35.71 KB`, WASM SHA-256 `4c8aad6d14cd149efc385995afe1e7fb3a309c1e9918e19d47a744e66941b92a`, init tx `4ae0621ebe138269a78b722f4b7da2b2a25b89a7fbb1741f593aaffcfd9d6672`) and updated `SOROBAN_TESTNET_CONTRACTS.vaultV2`.
 - **Smart Contract Security Hardening (`contracts/agentrail/src/lib.rs`, `AR-01`–`AR-11`):**
   - `AR-01`: Bound `TaskEscrow` to `assigned_worker` at lock time and enforced `worker == escrow.assigned_worker` + `assigned_worker.require_auth()` on release to prevent proof front-running.
   - `AR-02`: Prevented `grant_allowance` from overwriting existing records (`AllowanceAlreadyExists`); added `update_allowance` preserving `spent_stroops` with `AllowanceBelowSpent` guard.

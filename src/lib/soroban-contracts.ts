@@ -2,7 +2,7 @@
  * AgentRail Protocol — Soroban Smart Contract Client Suite
  *
  * Unified TypeScript adapter for all 4 live AgentRail Soroban Protocol 30 contracts:
- * 1. AgentRail Core Vault v0.2.0 (`CAXELK...` - Scoped Allowance + SHA-256 Proof-of-Task Escrow)
+ * 1. AgentRail Core Vault v0.2.1 (`CCRNWA...` - Hardened Scoped Allowance + Bound-Worker Escrow)
  * 2. Soroban Swarm Allowance (`CACOOQ...` - Hierarchical Multi-Agent Sub-Allowance Delegation Tree)
  * 3. Soroban Inference Escrow (`CAYMWE...` - Zero-Exposure Ed25519 Encrypted-Delivery Escrow)
  * 4. Soroban Profit-Invariant Vault (`CCZMKH...` - Atomic Post-Condition Rollback Agent Vault)
@@ -22,7 +22,7 @@ import {
 } from "@stellar/stellar-sdk";
 
 export const SOROBAN_TESTNET_CONTRACTS = {
-  vaultV2: "CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ",
+  vaultV2: "CCRNWAZWLVNPNAZXQNKGUTQC7NYZXSBTAQWDI65WCRDS4APVUHZO2BXL",
   swarmAllowance: "CACOOQDXYS5KW42CEPV4UAYGGBXCJW5RX5UOJ7THDDFV5GIHJR2M56DW",
   inferenceEscrow: "CAYMWEJLIFOOR7JGQLECW7Y4LQRZAE3U2K43PJG4J6DNV4GKOMQUNY7C",
   profitInvariantVault: "CCZMKHD2XWAZY7HWLO4F4RV53LXH3XLX6PNFNVPJPYPIXQGDUDSXGUOX",

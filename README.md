@@ -5,7 +5,7 @@
 [![Live Simulator](https://img.shields.io/badge/Live%20Simulator-GitHub%20Pages-00D4B2.svg?logo=stellar)](https://sorobanagents.github.io/agentrail/)
 [![SCF Activation](https://img.shields.io/badge/SCF%20Activation-Proposal%20Ready-7C3AED.svg)](SCF_ACTIVATION_PROPOSAL.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Stellar Testnet: Deployed](https://img.shields.io/badge/Stellar%20Testnet-CAXELKBY...-00D4B2.svg?logo=stellar)](https://stellar.expert/explorer/testnet/contract/CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ)
+[![Stellar Testnet: Deployed](https://img.shields.io/badge/Stellar%20Testnet-CCRNWAZW...-00D4B2.svg?logo=stellar)](https://stellar.expert/explorer/testnet/contract/CCRNWAZWLVNPNAZXQNKGUTQC7NYZXSBTAQWDI65WCRDS4APVUHZO2BXL)
 [![TypeScript: Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6.svg)](tsconfig.json)
 
 **AgentRail is a programmable spending account for AI agents on Stellar & Soroban: set a budget, scope permissions, and let agents pay APIs without exposing the treasury key.**
@@ -18,7 +18,7 @@
 
 | Layer | Status | Independent Verification |
 | :--- | :--- | :--- |
-| **Soroban Smart Contract (Testnet)** | Deployed (`v0.2.0`) | [`CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ`](https://stellar.expert/explorer/testnet/contract/CAXELKBYCZP5TML6X55GW62QUDSPUD74CRJ7FASCA7R44TJGEKF7ZQNQ) |
+| **Soroban Smart Contract (Testnet)** | Deployed (`v0.2.1`, Hardened) | [`CCRNWAZWLVNPNAZXQNKGUTQC7NYZXSBTAQWDI65WCRDS4APVUHZO2BXL`](https://stellar.expert/explorer/testnet/contract/CCRNWAZWLVNPNAZXQNKGUTQC7NYZXSBTAQWDI65WCRDS4APVUHZO2BXL) (WASM SHA-256: `4c8aad6d...`) |
 | **Stellar Mainnet Tx Proofs** | Verified settlement & x402 txs | [`GBHM5SCH...`](https://stellar.expert/explorer/public/account/GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY) · full tx index in [`EVIDENCE.md`](EVIDENCE.md) |
 | **@x402/stellar v2 Wire Compat** | Supported (`exact`, `stellar:testnet`/`pubnet`) | Tested against Rumble Fish `stellar-x402` & ROZO `mpp-router` |
 | **Smart-Contract Security Audit** | **Pre-Audit (Unaudited)** | Rust `cargo test` + TS `vitest` + CI `security:check`; 3rd-party audit planned before mainnet custody |
