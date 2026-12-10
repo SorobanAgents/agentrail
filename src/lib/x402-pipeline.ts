@@ -148,6 +148,7 @@ export function agentrailX402(config: X402PipelineConfig) {
   const defaultAllowHeaders = [
     'Content-Type',
     'Authorization',
+    'Payment-Signature',
     'X-402-Payment-Signature',
     'X-Agent-Passport-Token',
     'X-402-Nonce',
@@ -214,7 +215,10 @@ export function agentrailX402(config: X402PipelineConfig) {
     }
 
     // 3. Inspect payment header
-    const paymentHeader = req.headers?.['x-402-payment-signature'] || req.headers?.['authorization'];
+    const paymentHeader =
+      req.headers?.['payment-signature'] ||
+      req.headers?.['x-402-payment-signature'] ||
+      req.headers?.['authorization'];
 
     if (!paymentHeader) {
       const challenge: X402PipelineChallenge = {

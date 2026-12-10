@@ -19,6 +19,7 @@ export * from "./lib/reflector-oracle-adapter.js";
 export * from "./lib/agent-badge-issuer.js";
 export * from "./lib/universal-adapters.js";
 export * from "./lib/x402-pipeline.js";
+export * from "./lib/x402-v2.js";
 export * from "./lib/live-execution-engine.js";
 export * from "./lib/soroban-contracts.js";
 export * from "./plugins/elizaos-plugin.js";
