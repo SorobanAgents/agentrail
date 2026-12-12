@@ -2,6 +2,9 @@
 
 All notable changes to `@sparkysolutions/agentrail` are documented here.
 
+## Unreleased
+- **Pipeline spend receipts on by default (`src/cli/pipeline.ts`, #122):** `executeOnChainPipelineSpend` anchors a receipt after every settled spend unless `AGENTRAIL_RECEIPTS=0` or `anchorReceiptFlag: false`. Fail-open: receipt build and anchoring run after settlement in their own guard, so a failure or timeout never turns a settled spend into `ok: false` (before, a receipt build error inside the settlement `try` could). Under `CI` or `VITEST` the live node is never called. Default node follows `network` (mainnet node for `public`, was always testnet). New `resolveReceiptGate` and `receiptSkipped` result field.
+
 ## v0.2.1 (Testnet Re-Deploy & Security Hardening)
 - **Hardened Stellar Testnet Contract:** Deployed [`CCRNWAZWLVNPNAZXQNKGUTQC7NYZXSBTAQWDI65WCRDS4APVUHZO2BXL`](https://stellar.expert/explorer/testnet/contract/CCRNWAZWLVNPNAZXQNKGUTQC7NYZXSBTAQWDI65WCRDS4APVUHZO2BXL) (`35.71 KB`, WASM SHA-256 `4c8aad6d14cd149efc385995afe1e7fb3a309c1e9918e19d47a744e66941b92a`, init tx `4ae0621ebe138269a78b722f4b7da2b2a25b89a7fbb1741f593aaffcfd9d6672`) and updated `SOROBAN_TESTNET_CONTRACTS.vaultV2`.
 - **Smart Contract Security Hardening (`contracts/agentrail/src/lib.rs`, `AR-01`–`AR-11`):**
