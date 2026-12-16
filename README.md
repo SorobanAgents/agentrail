@@ -197,6 +197,16 @@ Beyond simulated sandbox runs, AgentRail features real on-chain pipeline spend s
 - **Ed25519 Agent Attestation:** The agent signs the audit commitment (`nirium-audit-v1:<sha256>`) using its own Ed25519 keypair.
 - **Audit Trail Anchoring:** The cryptographic digest and agent signature are anchored to Nirium's live testnet audit node, producing a tamper-evident IPFS CID and open verification URL.
 
+**On by default for pipeline spend settlement only.** `executeOnChainPipelineSpend` anchors a receipt after every settled spend; every other helper stays opt-in. It never blocks settlement: receipt building and anchoring run after the payment is final, and any failure or timeout comes back as `anchorOutcome: { ok: false }` while the spend result stays `ok: true`. Only the SHA-256 hash, the agent's signature over `nirium-audit-v1:<hash>`, the tx hash, the tag and the network leave AgentRail. With `network: "public"` the default node is the mainnet Audit Trail node.
+
+| Switch | Effect |
+| --- | --- |
+| `AGENTRAIL_RECEIPTS=0` (or `false`, `off`, `no`) | Off for every pipeline spend, even with an injected provider |
+| `anchorReceiptFlag: false` | Off for that call |
+| `CI` or `VITEST` set | The live node is never called; an injected test provider still runs |
+
+When a receipt is skipped on purpose, the result carries `receiptSkipped` (`disabled-by-env`, `disabled-by-flag` or `test-environment`).
+
 #### Verified Live Testnet Run
 
 | Item | Proof & Value |
